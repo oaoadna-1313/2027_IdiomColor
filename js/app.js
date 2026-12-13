@@ -418,7 +418,7 @@
     $("arena-q-prompt").textContent = "準備開戰...";
     $("arena-options").innerHTML = "";
 
-    var scopeText = (state.config.className ? state.config.className + " 班・" : "") +
+    var scopeText = (state.config.className ? state.config.className + "・" : "") +
       (customItems ? "🔥 錯題特訓戰" : state.config.rangeLabel);
 
     runStartCountdown(scopeText, function () {
@@ -726,7 +726,7 @@
     window.SoundFX.speak("時間到！" + winTeam.name + "獲勝！");
     showResultsView({
       stats: stats,
-      subtitle: (state.config.className ? "【" + state.config.className + " 班】" : "") +
+      subtitle: (state.config.className ? "【" + state.config.className + "】" : "") +
         "總答對 " + state.arenaCorrect + " / " + state.arenaTotal + " 題（" + acc + "%）・最高連擊 " + state.arenaBestCombo + " 次",
       wrongs: state.sessionWrongs,
       mvps: null,
@@ -849,7 +849,7 @@
     setTimeout(function () { if (state.duelMap) state.duelMap.resize(); }, 60);
     updateDuelHUD();
 
-    var scopeText = (state.config.className ? state.config.className + " 班・" : "") +
+    var scopeText = (state.config.className ? state.config.className + "・" : "") +
       state.duelPlayers[0].name + " VS " + state.duelPlayers[1].name + "（" +
       (rule === "buzzer" ? "同題搶答" : "各自極速") + "）";
 
@@ -1251,7 +1251,7 @@
       customTitle: isTie
         ? "🤝 勢均力敵！雙方平手！"
         : (winTeam.icon + " " + (winPlayer ? winPlayer.name : winTeam.name) + " 贏得雙人對決！"),
-      subtitle: (state.config.className ? "【" + state.config.className + " 班】" : "") +
+      subtitle: (state.config.className ? "【" + state.config.className + "】" : "") +
         "雙方共答對 " + sumCorrect + " / " + sumTotal + " 題（" + acc + "%）",
       wrongs: wrongsCopy,
       mvps: mvps,
@@ -1404,7 +1404,7 @@
     $("host-timer").textContent = "⏱️ " + fmtTime(state.hostTimeLeft);
     $("host-timer").classList.remove("urgent");
 
-    var scopeText = (state.config.className ? state.config.className + " 班・" : "") + state.config.rangeLabel;
+    var scopeText = (state.config.className ? state.config.className + "・" : "") + state.config.rangeLabel;
     runStartCountdown(scopeText, function () {
       if (!state.hostSync) return;
       state.hostStarted = true;
@@ -1557,7 +1557,7 @@
     window.SoundFX.speak("時間到！" + winTeam.name + "奪得冠軍！");
     showResultsView({
       stats: stats,
-      subtitle: (state.config.className ? "【" + state.config.className + " 班】" : "") +
+      subtitle: (state.config.className ? "【" + state.config.className + "】" : "") +
         "全班共 " + players.length + " 位勇士參戰・總答對 " + sumCorrect + "/" + sumTotal + " 題（" + classAcc + "%）",
       wrongs: wrongsCopy,
       mvps: players,
@@ -2083,12 +2083,12 @@
     updateTeacherBarUI();
     $("modal-classboard").classList.remove("hidden");
     $("cb-podium").innerHTML = "";
-    $("cb-table-wrap").innerHTML = '<p style="text-align:center;padding:20px;color:var(--muted);font-weight:700">載入班級榮譽榜中...</p>';
+    $("cb-table-wrap").innerHTML = '<p style="text-align:center;padding:20px;color:var(--muted);font-weight:700">載入成語榮譽排行榜中...</p>';
     window.SyncManager.fetchClassLeaderboard().then(function (res) {
       cachedClassRecords = res.items || [];
       $("cb-source-hint").textContent = res.source === "cloud"
-        ? "🌐 雲端 Firebase 跨裝置同步班級榜（共 " + cachedClassRecords.length + " 場紀錄）"
-        : "💻 本機瀏覽器班級戰績榜（共 " + cachedClassRecords.length + " 場紀錄；接上 Firebase 後可全校同步）";
+        ? "🌐 雲端 Firebase 跨裝置同步排行榜（共 " + cachedClassRecords.length + " 場紀錄）"
+        : "💻 本機瀏覽器戰績排行榜（共 " + cachedClassRecords.length + " 場紀錄；接上 Firebase 後可跨裝置同步）";
 
       // Populate scope filter
       var scopeSel = $("cb-filter-scope");
@@ -2158,7 +2158,7 @@
 
     if (filtered.length === 0) {
       podiumEl.innerHTML = "";
-      tableWrap.innerHTML = '<p style="text-align:center;padding:28px;color:var(--muted);font-weight:700">目前還沒有班級戰績紀錄！<br>在主畫面填寫「班級名稱」（如 701）完成一場戰役後就會自動登榜！</p>';
+      tableWrap.innerHTML = '<p style="text-align:center;padding:28px;color:var(--muted);font-weight:700">目前還沒有戰績紀錄！<br>在主畫面填寫「挑戰者名稱」（如 701 或 暱稱）完成一場戰役後就會自動登榜！</p>';
       return;
     }
 
@@ -2174,7 +2174,7 @@
       }).join("");
 
       tableWrap.innerHTML =
-        '<table class="wrong-table"><thead><tr><th>排名</th><th>班級</th><th>出賽場次</th><th>累計答對</th><th>平均正確率</th><th>最佳領土佔比</th><th>近期MVP</th></tr></thead><tbody>' +
+        '<table class="wrong-table"><thead><tr><th>排名</th><th>挑戰者</th><th>出賽場次</th><th>累計答對</th><th>平均正確率</th><th>最佳領土佔比</th><th>近期MVP</th></tr></thead><tbody>' +
         summary.map(function (c, i) {
           return "<tr><td><strong>#" + (i + 1) + "</strong></td>" +
             '<td><span class="idiom-chip">' + escapeHtml(c.className) + "</span></td>" +
@@ -2200,7 +2200,7 @@
       }).join("");
 
       tableWrap.innerHTML =
-        '<table class="wrong-table"><thead><tr><th>名次</th><th>班級</th><th>模式/範圍</th><th>冠軍王國</th><th>答對/正確率</th><th>MVP</th><th>時間</th>' +
+        '<table class="wrong-table"><thead><tr><th>名次</th><th>挑戰者</th><th>模式/範圍</th><th>冠軍王國</th><th>答對/正確率</th><th>MVP</th><th>時間</th>' +
         (teacherUnlocked ? "<th>管理</th>" : "") +
         "</tr></thead><tbody>" +
         sorted.map(function (r, i) {
@@ -2234,16 +2234,16 @@
     var filtered = cachedClassRecords.filter(function (r) {
       return scope === "all" || r.scopeLabel === scope;
     });
-    if (filtered.length === 0) return showToast("目前沒有班級紀錄可複製！");
+    if (filtered.length === 0) return showToast("目前沒有排行榜紀錄可複製！");
     var summary = buildClassSummary(filtered);
-    var lines = ["🏆【成語塗色王國・班級榮譽榜】" + (scope === "all" ? "（全範圍）" : "（" + scope + "）")];
+    var lines = ["🏆【成語塗色王國・成語榮譽排行榜】" + (scope === "all" ? "（全範圍）" : "（" + scope + "）")];
     summary.slice(0, 10).forEach(function (c, i) {
       var prefix = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : ((i + 1) + ".");
       lines.push(prefix + " " + c.className + "｜累計答對 " + c.totalCorrect + " 題｜正確率 " + c.avgAccuracy + "%｜最佳領土 " + c.bestPercent + "%（" + c.games + "場）");
     });
     var text = lines.join("\n");
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(function () { showToast("📋 已複製班級榮譽榜公告！"); });
+      navigator.clipboard.writeText(text).then(function () { showToast("📋 已複製成語榮譽排行榜公告！"); });
     } else {
       fallbackCopy(text);
     }
@@ -2288,7 +2288,7 @@
       window.SyncManager.clearAllClassBoard().then(function () {
         $("btn-cb-clear").textContent = "🗑️ 清空全部排行榜";
         openClassBoardModal();
-        showToast("✅ 已清空全部班級排行榜紀錄");
+        showToast("✅ 已清空全部排行榜紀錄");
       });
     });
 

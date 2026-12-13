@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>成語塗色王國｜龍門國中全46回成語領土爭霸戰</title>
+  <title>成語塗色王國｜學思軒・全46回成語領土爭霸平台</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏰</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261213-3">
+  <link rel="stylesheet" href="css/style.css?v=20261213-4">
 </head>
 <body>
   <!-- Top Bar -->
@@ -17,11 +17,11 @@
       <div class="brand-badge">🏰</div>
       <div>
         <div class="brand-title">成語塗色王國 <span style="color:#ffcf33">Idiom Kingdoms</span></div>
-        <div class="brand-sub">龍門國中・全46回成語領土爭霸平台</div>
+        <div class="brand-sub">學思軒・全46回成語領土爭霸平台</div>
       </div>
     </div>
     <div class="topbar-actions">
-      <button type="button" class="pill-btn active" id="btn-open-classboard">🏆 班級榜</button>
+      <button type="button" class="pill-btn active" id="btn-open-classboard">🏆 排行榜</button>
       <button type="button" class="pill-btn" id="btn-open-wrongbook">📒 錯題本 (<span id="top-wrong-count">0</span>)</button>
       <button type="button" class="pill-btn" id="btn-open-sync-cfg">
         <span class="conn-dot" id="sync-status-dot"></span><span id="sync-status-label">本機模擬連線</span>
@@ -182,8 +182,8 @@
         </div>
 
         <div class="field">
-          <label for="cfg-class-name">8. 班級名稱（登錄班級榜）</label>
-          <input type="text" id="cfg-class-name" maxlength="10" list="class-presets" placeholder="例如：701、805">
+          <label for="cfg-class-name">8. 挑戰者名稱（登錄排行榜）</label>
+          <input type="text" id="cfg-class-name" maxlength="10" list="class-presets" placeholder="例如：701、805 或 暱稱">
           <datalist id="class-presets">
             <option value="701"><option value="702"><option value="703"><option value="704"><option value="705">
             <option value="801"><option value="802"><option value="803"><option value="804"><option value="805">
@@ -202,7 +202,7 @@
 
         <div class="field" id="wrap-player-name">
           <label for="cfg-player-name">10. 你的領主稱號</label>
-          <input type="text" id="cfg-player-name" maxlength="10" placeholder="例如：龍門勇者" value="成語領主">
+          <input type="text" id="cfg-player-name" maxlength="10" placeholder="例如：學思軒勇者" value="成語領主">
         </div>
 
         <div class="field" id="wrap-player-team">
@@ -578,7 +578,7 @@
       <div class="podium-bars" id="res-bars"></div>
       <div style="margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
         <button type="button" class="btn btn-primary" id="btn-res-replay">🔄 同設定再戰一場</button>
-        <button type="button" class="btn btn-blue" id="btn-res-classboard">🏆 查看班級榮譽榜</button>
+        <button type="button" class="btn btn-blue" id="btn-res-classboard">🏆 查看成語榮譽排行榜</button>
         <button type="button" class="btn btn-green hidden" id="btn-res-wrong-replay">🔥 用本場錯題再戰</button>
         <button type="button" class="btn btn-ghost" id="btn-res-home">🏠 返回主大廳</button>
       </div>
@@ -655,8 +655,8 @@
     <div class="modal-box" style="max-width:860px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap">
         <div>
-          <h3 style="margin:0">🏆 班級成語榮譽榜</h3>
-          <div id="cb-source-hint" style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px">本機班級戰績紀錄</div>
+          <h3 style="margin:0">🏆 成語榮譽排行榜</h3>
+          <div id="cb-source-hint" style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px">本機戰績紀錄</div>
         </div>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-close-classboard">✕ 關閉</button>
       </div>
@@ -666,13 +666,13 @@
           <option value="all">全部戰役範圍</option>
         </select>
         <select id="cb-sort-by">
-          <option value="summary">🏅 各班綜合榮譽排行（依班級彙總）</option>
+          <option value="summary">🏅 挑戰者綜合榮譽排行（依名稱彙總）</option>
           <option value="percent">🗺️ 單場最高領土佔比</option>
           <option value="accuracy">🎯 單場最高答對率</option>
           <option value="correct">🔥 單場最多總答對題數</option>
           <option value="recent">🕒 最新戰役紀錄</option>
         </select>
-        <button type="button" class="btn btn-blue btn-sm" id="btn-cb-copy">📋 複製班級榜公告</button>
+        <button type="button" class="btn btn-blue btn-sm" id="btn-cb-copy">📋 複製排行榜公告</button>
         <button type="button" class="btn btn-ghost btn-sm" id="btn-cb-teacher">🔒 教師管理</button>
       </div>
 
@@ -723,12 +723,12 @@
   <div class="toast" id="toast"></div>
 
   <!-- Scripts -->
-  <script src="data/idioms-data.js?v=20261213-3"></script>
-  <script src="js/sound.js?v=20261213-3"></script>
-  <script src="js/quiz-engine.js?v=20261213-3"></script>
-  <script src="js/hex-engine.js?v=20261213-3"></script>
-  <script src="js/firebase-config.js?v=20261213-3"></script>
-  <script src="js/sync-adapter.js?v=20261213-3"></script>
-  <script src="js/app.js?v=20261213-3"></script>
+  <script src="data/idioms-data.js?v=20261213-4"></script>
+  <script src="js/sound.js?v=20261213-4"></script>
+  <script src="js/quiz-engine.js?v=20261213-4"></script>
+  <script src="js/hex-engine.js?v=20261213-4"></script>
+  <script src="js/firebase-config.js?v=20261213-4"></script>
+  <script src="js/sync-adapter.js?v=20261213-4"></script>
+  <script src="js/app.js?v=20261213-4"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # 🏰 成語塗色王國（Idiom Kingdoms）
 
-龍門國中國文・全 46 回成語領土爭霸互動教學遊戲（Kahoot 塗色王國風格）。
+學思軒・全 46 回成語領土爭霸互動教學遊戲（Kahoot 塗色王國風格）。
 
 ## 🌐 線上遊玩網址
 - **GitHub Pages**：<https://oaoadna-1313.github.io/2027_IdiomColor/>
