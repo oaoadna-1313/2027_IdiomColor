@@ -1,0 +1,583 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>成語塗色王國｜龍門國中全46回成語領土爭霸戰</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏰</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-lockup" id="btn-home-logo" title="返回主大廳">
+      <div class="brand-badge">🏰</div>
+      <div>
+        <div class="brand-title">成語塗色王國 <span style="color:#ffcf33">Idiom Kingdoms</span></div>
+        <div class="brand-sub">龍門國中・全46回成語領土爭霸平台</div>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="pill-btn active" id="btn-open-classboard">🏆 班級榜</button>
+      <button type="button" class="pill-btn" id="btn-open-wrongbook">📒 錯題本 (<span id="top-wrong-count">0</span>)</button>
+      <button type="button" class="pill-btn" id="btn-open-sync-cfg">
+        <span class="conn-dot" id="sync-status-dot"></span><span id="sync-status-label">本機模擬連線</span>
+      </button>
+      <button type="button" class="pill-btn" id="btn-toggle-bgm">🎵 配樂開</button>
+      <button type="button" class="pill-btn" id="btn-toggle-voice">🗣️ 播報開</button>
+      <button type="button" class="pill-btn" id="btn-toggle-sound">🔊 音效開</button>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 1: HOME LOBBY ==================== -->
+  <main class="page-wrap" id="view-home">
+    <section class="hero-card">
+      <div>
+        <img src="assets/hero-banner.png" alt="航向偉大的成語航道" class="hero-banner-img">
+      </div>
+      <div>
+        <span class="hero-kicker">⚔️ Kahoot 塗色王國風格・國中國文成語競技</span>
+        <h1 class="serif">答對成語・塗色擴張你的王國版圖！</h1>
+        <p class="hero-desc">
+          完整收錄基礎練習版與進階方城市版 <strong>全 46 回</strong> 教材（超過 4,100 筆解釋與例句）。
+          答對題目即可塗上王國色彩、搶奪敵方邊界領土、構築護盾要塞與爭奪寶藏星格！
+          平時可單人挑戰 AI 王國，課堂上更能全班掃碼分隊即時開戰！
+        </p>
+        <div class="hero-badges">
+          <span>📚 基礎版 2,130 題</span>
+          <span>🔥 進階方城市版 1,975 題</span>
+          <span>🗺️ 六角領土攻防</span>
+          <span>📱 支援全班手機連線</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Mode Cards -->
+    <section class="mode-grid" id="mode-cards">
+      <button type="button" class="mode-card selected" data-mode="solo">
+        <span class="mode-tag hot">最熱門</span>
+        <span class="mode-icon">⚔️</span>
+        <h3>單人 vs AI 王國</h3>
+        <p>自己代表王國出征，跟 AI 陣營限時搶地！連對觸發雙倍塗色，回家刷題超有感。</p>
+      </button>
+      <button type="button" class="mode-card" data-mode="classroom">
+        <span class="mode-tag">免網路</span>
+        <span class="mode-icon">🖥️</span>
+        <h3>課堂單機分組</h3>
+        <p>老師大螢幕投影，全班分 2～4 組舉牌搶答，答對由老師點擊地圖塗色擴張。</p>
+      </button>
+      <button type="button" class="mode-card" data-mode="host">
+        <span class="mode-tag live">全班即時</span>
+        <span class="mode-icon">👑</span>
+        <h3>教師多人開房</h3>
+        <p>建立 6 碼房間 PIN 與 QR Code，全班學生用平板手機掃碼分隊即時搶地！</p>
+      </button>
+      <button type="button" class="mode-card" data-mode="student">
+        <span class="mode-tag live">學生端</span>
+        <span class="mode-icon">📱</span>
+        <h3>學生加入房間</h3>
+        <p>輸入老師大螢幕上的 6 碼房間代碼，選擇王國陣營，立刻拿起手機作答搶地！</p>
+      </button>
+    </section>
+
+    <!-- Game Config Panel (Hidden when Student mode selected) -->
+    <section class="panel" id="home-config-panel">
+      <div class="panel-head">
+        <h2 id="config-panel-title">⚙️ 設定戰役與題庫範圍</h2>
+        <span style="font-size:13px;color:var(--muted);font-weight:700" id="config-mode-hint">單人挑戰 AI 王國模式</span>
+      </div>
+
+      <div class="config-grid">
+        <div class="field">
+          <label for="cfg-edition">1. 教材題庫版本</label>
+          <select id="cfg-edition">
+            <option value="basic" selected>基礎練習版（全46回・2,130題）</option>
+            <option value="advanced">進階方城市版（全46回・1,975題）</option>
+            <option value="both">雙版本整合大全（去重合併）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfg-qtype">2. 出題方式</label>
+          <select id="cfg-qtype">
+            <option value="mixed">綜合混題（填空＋釋義＋反向）</option>
+            <option value="sentence">例句挖空選成語（語境應用）</option>
+            <option value="meaning">看解釋選成語（定義辨析）</option>
+            <option value="reverse">看成語選解釋（詞義理解）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfg-duration">3. 戰役時長</label>
+          <select id="cfg-duration">
+            <option value="90">1.5 分鐘（閃電戰）</option>
+            <option value="180" selected>3 分鐘（課堂小考推薦）</option>
+            <option value="300">5 分鐘（標準爭霸）</option>
+            <option value="600">10 分鐘（史詩大戰）</option>
+          </select>
+        </div>
+
+        <div class="field field-full">
+          <label>4. 週考回數範圍（單回選擇 ／ 段考跨回範圍）</label>
+          <div class="scope-box">
+            <div class="scope-single-row">
+              <span class="scope-tag">單回選擇</span>
+              <select id="cfg-single-round"></select>
+            </div>
+            <div class="scope-exam-head">段考跨範圍選擇（點選即切換）</div>
+            <div class="exam-range-grid" id="exam-range-grid">
+              <button type="button" class="exam-chip g7a" data-from="1" data-to="4" data-label="📗七上段一第01~04回">📗七上段一第01~04回</button>
+              <button type="button" class="exam-chip g7a" data-from="5" data-to="8" data-label="📗七上段二第05~08回">📗七上段二第05~08回</button>
+              <button type="button" class="exam-chip g7a" data-from="9" data-to="12" data-label="📗七上段三第09~12回">📗七上段三第09~12回</button>
+              <button type="button" class="exam-chip g7b" data-from="13" data-to="16" data-label="📘七下段一第13~16回">📘七下段一第13~16回</button>
+              <button type="button" class="exam-chip g7b" data-from="17" data-to="20" data-label="📘七下段二第17~20回">📘七下段二第17~20回</button>
+              <button type="button" class="exam-chip g7b" data-from="21" data-to="24" data-label="📘七下段三第21~24回">📘七下段三第21~24回</button>
+              <button type="button" class="exam-chip g8a" data-from="25" data-to="28" data-label="📙八上段一第25~28回">📙八上段一第25~28回</button>
+              <button type="button" class="exam-chip g8a" data-from="29" data-to="32" data-label="📙八上段二第29~32回">📙八上段二第29~32回</button>
+              <button type="button" class="exam-chip g8a" data-from="33" data-to="36" data-label="📙八上段三第33~36回">📙八上段三第33~36回</button>
+              <button type="button" class="exam-chip g8b" data-from="37" data-to="40" data-label="📕八下段一第37~40回">📕八下段一第37~40回</button>
+              <button type="button" class="exam-chip g8b" data-from="41" data-to="43" data-label="📕八下段二第41~43回">📕八下段二第41~43回</button>
+              <button type="button" class="exam-chip g8b" data-from="44" data-to="46" data-label="📕八下段三第44~46回">📕八下段三第44~46回</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="cfg-teams">5. 王國陣營數</label>
+          <select id="cfg-teams">
+            <option value="2" selected>2 大王國（紅炎 vs 藍海）</option>
+            <option value="3">3 大王國（紅／藍／翠林）</option>
+            <option value="4">4 大王國（紅／藍／翠／金陽）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfg-mapsize">6. 六角領土地圖大小</label>
+          <select id="cfg-mapsize">
+            <option value="3">精巧島嶼（37 格・快節奏）</option>
+            <option value="4" selected>標準大陸（61 格・推薦）</option>
+            <option value="5">宏偉帝國（91 格・全班大戰）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfg-q-timer">7. 單題作答讀秒</label>
+          <select id="cfg-q-timer">
+            <option value="0">不限時（自由步調）</option>
+            <option value="15" selected>15 秒（課堂推薦）</option>
+            <option value="10">10 秒（緊張快答）</option>
+            <option value="20">20 秒（充裕思考）</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="cfg-class-name">8. 班級名稱（登錄班級榜）</label>
+          <input type="text" id="cfg-class-name" maxlength="10" list="class-presets" placeholder="例如：701、805">
+          <datalist id="class-presets">
+            <option value="701"><option value="702"><option value="703"><option value="704"><option value="705">
+            <option value="801"><option value="802"><option value="803"><option value="804"><option value="805">
+            <option value="901"><option value="902"><option value="903"><option value="904"><option value="905">
+          </datalist>
+        </div>
+
+        <div class="field" id="wrap-ai-diff">
+          <label for="cfg-ai-diff">9. AI 對手強度（單人模式）</label>
+          <select id="cfg-ai-diff">
+            <option value="easy">輕鬆練習（AI 較慢）</option>
+            <option value="normal" selected>標準對決（節奏均衡）</option>
+            <option value="hard">魔王爭霸（AI 積極搶地）</option>
+          </select>
+        </div>
+
+        <div class="field" id="wrap-player-name">
+          <label for="cfg-player-name">10. 你的領主稱號</label>
+          <input type="text" id="cfg-player-name" maxlength="10" placeholder="例如：龍門勇者" value="成語領主">
+        </div>
+
+        <div class="field" id="wrap-player-team">
+          <label for="cfg-player-team">11. 代表出征王國</label>
+          <select id="cfg-player-team">
+            <option value="0">🔥 紅炎王國</option>
+            <option value="1">🌊 藍海王國</option>
+            <option value="2">🌿 翠林王國</option>
+            <option value="3">⚡ 金陽王國</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pool-preview">
+        <div id="pool-preview-text">載入題庫中...</div>
+        <div style="font-size:12.5px;color:#3c5b8c">🔥 最後 30 秒啟動「黃金逆轉時間」塗色 ×2 倍！連對 3 題加碼、佔領 ⭐ 寶藏格再送 +1！</div>
+      </div>
+
+      <div class="cta-row">
+        <button type="button" class="btn btn-ghost" id="btn-start-wrong-battle">🔥 用錯題本開戰</button>
+        <button type="button" class="btn btn-primary" id="btn-launch-game">🚀 立即開始塗色王國！</button>
+      </div>
+    </section>
+
+    <!-- Student Quick Join Card (Shown when Student mode selected) -->
+    <section class="panel hidden" id="home-student-panel">
+      <div class="panel-head">
+        <h2>📱 學生加入課堂房間</h2>
+        <span style="font-size:13px;color:var(--muted);font-weight:700">輸入老師大螢幕顯示的 6 碼房間 PIN</span>
+      </div>
+      <div class="config-grid" style="grid-template-columns:1fr 1fr">
+        <div class="field">
+          <label for="join-pin-input">房間代碼（6位數字）</label>
+          <input type="text" id="join-pin-input" maxlength="6" placeholder="例如：482910" style="font-size:22px;letter-spacing:0.18em;text-align:center">
+        </div>
+        <div class="field">
+          <label for="join-name-input">座號與暱稱</label>
+          <input type="text" id="join-name-input" maxlength="10" placeholder="例如：701-12 小明">
+        </div>
+      </div>
+      <div class="field" style="margin-top:14px">
+        <label>選擇加入的王國陣營（也可留空由系統自動平衡分隊）</label>
+        <div class="student-team-select" id="join-team-picker">
+          <button type="button" class="st-team-btn selected" data-team="auto" style="background:#334e75;grid-column:1 / -1">🎲 自動平衡分隊（推薦）</button>
+          <button type="button" class="st-team-btn" data-team="0" style="background:#e63946">🔥 紅炎王國</button>
+          <button type="button" class="st-team-btn" data-team="1" style="background:#1d7afc">🌊 藍海王國</button>
+          <button type="button" class="st-team-btn" data-team="2" style="background:#1ea866">🌿 翠林王國</button>
+          <button type="button" class="st-team-btn" data-team="3" style="background:#d89e00">⚡ 金陽王國</button>
+        </div>
+      </div>
+      <div class="cta-row">
+        <button type="button" class="btn btn-green" id="btn-student-join-submit">⚔️ 加入王國戰場！</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 2: SOLO / CLASSROOM ARENA ==================== -->
+  <section class="arena-shell hidden" id="view-arena">
+    <div class="hud-bar">
+      <div class="team-strip" id="arena-team-strip"></div>
+      <div class="timer-box" id="arena-timer">⏱️ 03:00</div>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="pill-btn" id="btn-arena-finish">🏁 提早結算</button>
+        <button type="button" class="pill-btn" id="btn-arena-exit">↩️ 回大廳</button>
+      </div>
+    </div>
+
+    <div class="territory-bar" id="arena-territory-bar"></div>
+    <div class="rush-banner hidden" id="arena-rush-banner">
+      🔥 最後 30 秒・黃金逆轉時間！答對塗色格數 ×2 倍，全力翻盤！
+    </div>
+
+    <div class="arena-grid">
+      <!-- Left: Interactive Hex Map -->
+      <div class="map-card" id="arena-map-card">
+        <div class="map-canvas-wrap">
+          <canvas id="arena-canvas"></canvas>
+        </div>
+        <div class="map-overlay-top">
+          <div class="charge-banner" id="arena-charge-banner">🎨 答對題目即可塗色擴張領土</div>
+          <button type="button" class="btn btn-primary btn-sm hidden" id="btn-auto-paint">⚡ 智慧自動塗色 (空白鍵)</button>
+        </div>
+        <div class="map-overlay-bottom">
+          <div class="feed-pill" id="arena-feed">🏰 戰役開始！點擊相鄰白色發光格可擴張、搶地或築盾。</div>
+        </div>
+      </div>
+
+      <!-- Right: Quiz Controller -->
+      <div class="quiz-card">
+        <!-- Classroom Mode Team Turn Switcher -->
+        <div class="classroom-team-bar hidden" id="classroom-team-bar">
+          <span style="font-size:13px;font-weight:900;color:#7a4e00">📢 目前搶答／輪答隊伍：</span>
+          <div id="classroom-team-buttons" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+
+        <div class="quiz-meta">
+          <span class="q-badge" id="arena-q-badge">例句填空</span>
+          <span style="font-size:13px;font-weight:800;color:var(--muted)" id="arena-q-round">第 1 回</span>
+          <span class="combo-badge" id="arena-combo-badge">連擊 x0</span>
+        </div>
+
+        <div class="q-timer-wrap hidden" id="arena-q-timer-wrap">
+          <div class="q-timer-track"><div class="q-timer-fill" id="arena-q-timer-fill"></div></div>
+          <span class="q-timer-sec" id="arena-q-timer-sec">15s</span>
+        </div>
+
+        <div class="q-prompt-box">
+          <p class="q-prompt-text" id="arena-q-prompt">題目載入中...</p>
+          <div class="q-prompt-sub" id="arena-q-sub">快捷鍵：數字 1～4 作答，空白鍵自動塗色</div>
+        </div>
+
+        <div class="kahoot-options" id="arena-options"></div>
+
+        <div class="feedback-strip neutral" id="arena-feedback">
+          選擇正確的成語答案，累積連擊可一次塗 2～3 格領土！
+        </div>
+
+        <div class="quiz-footer-tools">
+          <label class="toggle-label">
+            <input type="checkbox" id="chk-auto-paint"> 答對後自動幫我搶地（極速刷題模式）
+          </label>
+          <span style="font-size:12.5px;font-weight:800;color:var(--muted)" id="arena-personal-stat">答對 0 / 0</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 3: HOST MULTIPLAYER CONSOLE ==================== -->
+  <section class="arena-shell hidden" id="view-host">
+    <!-- Host Stage 1: Lobby -->
+    <div id="host-lobby-stage">
+      <div class="host-lobby-grid">
+        <div class="pin-card">
+          <div style="font-size:13px;font-weight:800;color:#a8d0ff">課堂多人即時連線房間碼</div>
+          <div class="pin-display" id="host-pin-display">000000</div>
+          <div id="host-conn-badge" style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:12px;font-weight:800;margin-bottom:6px">
+            本機模擬連線模式
+          </div>
+          <div class="qr-box" id="host-qr-box">
+            <img id="host-qr-img" alt="加入遊戲 QR Code">
+          </div>
+          <div style="font-size:12.5px;color:#cfe4ff;margin-bottom:12px;line-height:1.5">
+            學生掃描 QR Code 或開啟網頁點選「學生加入房間」並輸入代碼即可連線！
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button type="button" class="btn btn-primary" id="btn-host-copy-link">🔗 複製學生加入連結</button>
+            <button type="button" class="btn btn-blue btn-sm" id="btn-host-spawn-demo">🧪 開啟模擬學生分頁（立即體驗多人）</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-host-cancel" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28)">↩️ 取消開房</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>👥 等待學生加入王國（目前 <span id="host-player-count">0</span> 人）</h2>
+              <div style="font-size:13px;color:var(--muted);font-weight:700;margin-top:4px" id="host-room-summary"></div>
+            </div>
+            <button type="button" class="btn btn-green" id="btn-host-start-match">🚀 全班開戰！</button>
+          </div>
+          <div class="roster-grid" id="host-roster-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Host Stage 2: Live Battle Screen -->
+    <div id="host-live-stage" class="hidden">
+      <div class="hud-bar">
+        <div class="team-strip" id="host-team-strip"></div>
+        <div style="font-size:14px;font-weight:900;color:#ffcf33">PIN: <span id="host-live-pin"></span></div>
+        <div class="timer-box" id="host-timer">⏱️ 03:00</div>
+        <button type="button" class="pill-btn" id="btn-host-end-now">🏁 結束並頒獎</button>
+      </div>
+      <div class="territory-bar" id="host-territory-bar"></div>
+      <div class="rush-banner hidden" id="host-rush-banner">
+        🔥 最後 30 秒・黃金逆轉時間！全班答對塗色格數 ×2 倍！
+      </div>
+      <div class="host-live-grid">
+        <div class="map-card" id="host-map-card" style="min-height:580px">
+          <div class="map-canvas-wrap" style="min-height:560px">
+            <canvas id="host-canvas"></canvas>
+          </div>
+        </div>
+        <aside class="host-sidebar">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <h3 style="margin:0;font-size:16px">📣 即時戰況播報</h3>
+            <span style="font-size:12px;color:#9dc5f8" id="host-online-count">0 人在線</span>
+          </div>
+          <div class="live-feed-list" id="host-live-feed">
+            <div class="live-feed-item">🏰 戰役展開！等待勇士們答題塗色...</div>
+          </div>
+          <div style="border-top:1px solid rgba(255,255,255,0.16);padding-top:10px">
+            <div style="font-size:13px;font-weight:900;color:#ffcf33;margin-bottom:6px">🏆 即時塗色 MVP</div>
+            <div id="host-mvp-mini" style="font-size:13px;line-height:1.7;color:#e4f0ff">尚無紀錄</div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 4: STUDENT MOBILE CONTROLLER ==================== -->
+  <section class="student-shell hidden" id="view-student">
+    <div class="panel" id="student-waiting-card" style="text-align:center">
+      <div style="font-size:48px;margin-bottom:6px" id="st-wait-icon">🏰</div>
+      <h2 style="margin:0 0 8px" id="st-wait-title">已成功加入王國！</h2>
+      <p style="color:var(--muted);font-weight:700;margin:0 0 14px" id="st-wait-desc">等待老師在大螢幕按下「全班開戰」...</p>
+      <div id="st-wait-badge" style="display:inline-block;padding:8px 18px;border-radius:999px;color:#fff;font-weight:900;margin-bottom:16px"></div>
+      <div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-student-leave">↩️ 離開房間</button>
+      </div>
+    </div>
+
+    <div class="quiz-card hidden" id="student-play-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+        <span id="st-team-pill" style="padding:5px 12px;border-radius:999px;color:#fff;font-weight:900;font-size:13px">紅炎王國</span>
+        <span style="font-weight:900;font-size:15px;color:#0e52ad" id="st-timer">⏱️ --:--</span>
+        <span class="combo-badge" id="st-combo">連擊 x0</span>
+      </div>
+
+      <div class="territory-bar" id="st-territory-bar" style="margin:2px 0"></div>
+      <div class="rush-banner hidden" id="st-rush-banner" style="margin:2px 0;padding:7px 12px;font-size:13px">
+        🔥 黃金逆轉時間！現在答對塗色 ×2 倍！
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:800;color:var(--muted)">答對時的戰術指令（可隨時切換）：</div>
+        <div class="strategy-bar" id="st-strategy-bar">
+          <button type="button" class="strat-btn active" data-strat="expand">🌱 擴張空地</button>
+          <button type="button" class="strat-btn" data-strat="attack">⚔️ 進攻敵軍</button>
+          <button type="button" class="strat-btn" data-strat="shield">🛡️ 築盾防守</button>
+        </div>
+      </div>
+
+      <div class="quiz-meta">
+        <span class="q-badge" id="st-q-badge">例句填空</span>
+        <span style="font-size:12.5px;font-weight:800;color:var(--muted)" id="st-personal-score">已貢獻 0 格</span>
+      </div>
+
+      <div class="q-timer-wrap hidden" id="st-q-timer-wrap">
+        <div class="q-timer-track"><div class="q-timer-fill" id="st-q-timer-fill"></div></div>
+        <span class="q-timer-sec" id="st-q-timer-sec">15s</span>
+      </div>
+
+      <div class="q-prompt-box" style="min-height:96px;padding:14px">
+        <p class="q-prompt-text" id="st-q-prompt" style="font-size:18px">準備中...</p>
+      </div>
+
+      <div class="kahoot-options" id="st-options"></div>
+
+      <div class="feedback-strip neutral" id="st-feedback">加油！答對就能幫隊伍塗色搶地！</div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 5: RESULTS & WRONG REVIEW ==================== -->
+  <section class="page-wrap hidden" id="view-results">
+    <div class="podium-card">
+      <div class="podium-trophy">🏆</div>
+      <div style="font-size:14px;font-weight:800;color:#ffe07d;letter-spacing:0.08em">戰役結算・王國榮耀榜</div>
+      <h1 class="serif" id="res-winner-title" style="margin:8px 0 6px;font-size:clamp(26px,4vw,38px)">紅炎王國獲勝！</h1>
+      <p id="res-subtitle" style="margin:0;color:#cfe4ff;font-size:15px"></p>
+      <div class="podium-bars" id="res-bars"></div>
+      <div style="margin-top:20px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="btn btn-primary" id="btn-res-replay">🔄 同設定再戰一場</button>
+        <button type="button" class="btn btn-blue" id="btn-res-classboard">🏆 查看班級榮譽榜</button>
+        <button type="button" class="btn btn-green hidden" id="btn-res-wrong-replay">🔥 用本場錯題再戰</button>
+        <button type="button" class="btn btn-ghost" id="btn-res-home">🏠 返回主大廳</button>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="res-mvp-panel" style="margin-bottom:18px">
+      <div class="panel-head">
+        <h2>🌟 本場勇士貢獻排行榜（MVP）</h2>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="wrong-table" id="res-mvp-table"></table>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <h2>📝 本場成語錯題檢討室（<span id="res-wrong-count">0</span> 題）</h2>
+        <button type="button" class="btn btn-blue btn-sm" id="btn-copy-session-wrong">📋 一鍵複製錯題清單</button>
+      </div>
+      <div id="res-wrong-body" style="overflow-x:auto"></div>
+    </div>
+  </section>
+
+  <!-- ==================== MODAL: GLOBAL WRONG BOOK ==================== -->
+  <div class="modal-backdrop hidden" id="modal-wrongbook">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+        <h3 style="margin:0">📒 個人累積成語錯題本</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-wrongbook">✕ 關閉</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted)">
+        系統會自動記錄你在遊戲中答錯的成語，可隨時針對弱點開啟「錯題塗色特訓」！
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+        <button type="button" class="btn btn-primary btn-sm" id="btn-wb-battle">🔥 用錯題本開戰</button>
+        <button type="button" class="btn btn-blue btn-sm" id="btn-wb-copy">📋 複製全部錯題</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-wb-clear">🗑️ 清空錯題本</button>
+      </div>
+      <div id="wb-list-body" style="max-height:50vh;overflow-y:auto"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FIREBASE SYNC WIZARD ==================== -->
+  <div class="modal-backdrop hidden" id="modal-sync-cfg">
+    <div class="modal-box">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">🌐 全班跨裝置即時連線設定（Firebase）</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sync-cfg">✕ 關閉</button>
+      </div>
+      <p style="font-size:13.5px;line-height:1.65;color:var(--muted);margin:0 0 12px">
+        <strong>免設定也能玩：</strong>本系統預設為「<strong>本機模擬連線模式</strong>」，單人 vs AI、課堂單機分組、以及同一台電腦多分頁測試都能立即遊玩。<br>
+        若要讓<strong>全班 30～200 位學生用各自手機／平板掃碼連線</strong>，請貼上您的免費 Firebase Realtime Database 設定 JSON（詳細 5 分鐘教學請見 <code>docs/FIREBASE_SETUP.md</code>）。
+      </p>
+      <div class="field">
+        <label for="fb-cfg-textarea">貼上 Firebase 設定 JSON（至少包含 databaseURL）</label>
+        <textarea id="fb-cfg-textarea" rows="6" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "databaseURL": "https://your-app-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "projectId": "your-app"
+}'></textarea>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:14px">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-fb-clear">改回本機模擬模式</button>
+        <div style="display:flex;gap:8px">
+          <button type="button" class="btn btn-green btn-sm" id="btn-fb-save">💾 儲存並啟用雲端連線</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLASS LEADERBOARD ==================== -->
+  <div class="modal-backdrop hidden" id="modal-classboard">
+    <div class="modal-box" style="max-width:860px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <div>
+          <h3 style="margin:0">🏆 班級成語榮譽榜</h3>
+          <div id="cb-source-hint" style="font-size:12.5px;color:var(--muted);font-weight:700;margin-top:2px">本機班級戰績紀錄</div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-classboard">✕ 關閉</button>
+      </div>
+
+      <div class="cb-controls">
+        <select id="cb-filter-scope">
+          <option value="all">全部戰役範圍</option>
+        </select>
+        <select id="cb-sort-by">
+          <option value="summary">🏅 各班綜合榮譽排行（依班級彙總）</option>
+          <option value="percent">🗺️ 單場最高領土佔比</option>
+          <option value="accuracy">🎯 單場最高答對率</option>
+          <option value="correct">🔥 單場最多總答對題數</option>
+          <option value="recent">🕒 最新戰役紀錄</option>
+        </select>
+        <button type="button" class="btn btn-blue btn-sm" id="btn-cb-copy">📋 複製班級榜公告</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-cb-clear">🗑️ 清空本機紀錄</button>
+      </div>
+
+      <div class="cb-podium" id="cb-podium"></div>
+      <div id="cb-table-wrap" style="max-height:46vh;overflow-y:auto;margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN 3-2-1 COUNTDOWN OVERLAY ==================== -->
+  <div class="countdown-overlay hidden" id="countdown-overlay">
+    <div class="cd-inner">
+      <div class="cd-kicker" id="cd-kicker">⚔️ 成語塗色王國・準備開戰</div>
+      <div class="cd-number" id="cd-number">3</div>
+      <div class="cd-sub" id="cd-sub"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Scripts -->
+  <script src="data/idioms-data.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/quiz-engine.js"></script>
+  <script src="js/hex-engine.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/sync-adapter.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
