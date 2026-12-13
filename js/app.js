@@ -20,6 +20,9 @@
       aiDiff: "normal",
       playerName: "成語領主",
       playerTeam: 0,
+      duelRule: "speed", // speed | buzzer
+      p1Name: "紅炎 P1",
+      p2Name: "藍海 P2",
       customItems: null
     },
     // Solo / Classroom runtime
@@ -76,7 +79,22 @@
     stStarted: false,
 
     // Countdown overlay cancel token
-    countdownTimer: null
+    countdownTimer: null,
+
+    // 1v1 Duel runtime
+    duelMap: null,
+    duelTimerId: null,
+    duelTimeLeft: 180,
+    duelGoldenRush: false,
+    duelFaceToFace: false,
+    duelActive: false,
+    duelPlayers: [],
+    duelSharedQuiz: null,
+    duelSharedQ: null,
+    duelSharedDone: false,
+    duelSharedTimerId: null,
+    duelSharedDeadline: 0,
+    duelNextTimers: []
   };
 
   function $(id) { return document.getElementById(id); }
@@ -105,7 +123,7 @@
   }
 
   function switchView(viewId) {
-    ["view-home", "view-arena", "view-host", "view-student", "view-results"].forEach(function (id) {
+    ["view-home", "view-arena", "view-duel", "view-host", "view-student", "view-results"].forEach(function (id) {
       $(id).classList.toggle("hidden", id !== viewId);
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -193,6 +211,9 @@
       parseInt($("cfg-player-team").value, 10) || 0,
       state.config.teamCount - 1
     );
+    state.config.duelRule = $("cfg-duel-rule").value || "speed";
+    state.config.p1Name = ($("cfg-p1-name").value || "").trim() || "紅炎 P1";
+    state.config.p2Name = ($("cfg-p2-name").value || "").trim() || "藍海 P2";
   }
 
   function updatePoolPreview() {
@@ -224,9 +245,14 @@
       card.classList.toggle("selected", card.dataset.mode === mode);
     });
     var isStudent = mode === "student";
+    var isDuel = mode === "duel";
     $("home-config-panel").classList.toggle("hidden", isStudent);
     $("home-student-panel").classList.toggle("hidden", !isStudent);
 
+    $("wrap-teams").classList.toggle("hidden", isDuel);
+    $("wrap-duel-rule").classList.toggle("hidden", !isDuel);
+    $("wrap-duel-p1").classList.toggle("hidden", !isDuel);
+    $("wrap-duel-p2").classList.toggle("hidden", !isDuel);
     $("wrap-ai-diff").classList.toggle("hidden", mode !== "solo");
     $("wrap-player-name").classList.toggle("hidden", mode !== "solo");
     $("wrap-player-team").classList.toggle("hidden", mode !== "solo");
@@ -234,9 +260,9 @@
     if (mode === "solo") {
       $("config-mode-hint").textContent = "單人挑戰 AI 王國模式";
       $("btn-launch-game").textContent = "🚀 立即開始單人塗色王國！";
-    } else if (mode === "classroom") {
-      $("config-mode-hint").textContent = "課堂單機分組模式（大螢幕輪答／搶答）";
-      $("btn-launch-game").textContent = "🖥️ 開啟課堂投影戰場！";
+    } else if (mode === "duel") {
+      $("config-mode-hint").textContent = "雙人同機 1v1 對戰（平板觸控＋鍵盤 ASDF vs JKL;）";
+      $("btn-launch-game").textContent = "🆚 開始雙人 1v1 領土爭霸！";
     } else if (mode === "host") {
       $("config-mode-hint").textContent = "教師大螢幕開房模式（產生 PIN 與 QR Code）";
       $("btn-launch-game").textContent = "👑 建立課堂多人房間！";
@@ -705,6 +731,531 @@
       wrongs: state.sessionWrongs,
       mvps: null,
       replayFn: function () { startArenaGame(state.config.customItems); }
+    });
+  }
+
+  // ==================== 1v1 DUEL ENGINE (SPEED + BUZZER) ====================
+  var DUEL_KEYS = [
+    ["A", "S", "D", "F"],
+    ["J", "K", "L", ";"]
+  ];
+
+  function clearDuelTimers() {
+    if (state.duelTimerId) { clearInterval(state.duelTimerId); state.duelTimerId = null; }
+    if (state.duelSharedTimerId) { clearInterval(state.duelSharedTimerId); state.duelSharedTimerId = null; }
+    (state.duelPlayers || []).forEach(function (p) {
+      if (p.qTimerId) { clearInterval(p.qTimerId); p.qTimerId = null; }
+    });
+    (state.duelNextTimers || []).forEach(function (t) { clearTimeout(t); });
+    state.duelNextTimers = [];
+  }
+
+  function cleanupDuel() {
+    cancelStartCountdown();
+    clearDuelTimers();
+    window.SoundFX.stopBgm();
+    state.duelActive = false;
+    state.duelGoldenRush = false;
+    $("duel-rush-banner").classList.add("hidden");
+    $("duel-map-card").classList.remove("golden-rush");
+    if (state.duelMap) {
+      state.duelMap.destroy();
+      state.duelMap = null;
+    }
+  }
+
+  function startDuelGame(customItems) {
+    cleanupDuel();
+    readConfigFromUI();
+    state.config.customItems = customItems || null;
+    var rule = state.config.duelRule || "speed";
+    var duelCfg = Object.assign({}, state.config, { teamCount: 2 });
+
+    state.duelTimeLeft = duelCfg.durationSec;
+    state.duelGoldenRush = false;
+    state.duelActive = false;
+    state.sessionWrongs = {};
+    state.duelSharedQuiz = new window.QuizEngine(duelCfg);
+    state.duelSharedQ = null;
+    state.duelSharedDone = false;
+
+    state.duelPlayers = [
+      {
+        idx: 0,
+        prefix: "duel-p1",
+        teamId: 0,
+        name: duelCfg.p1Name || "紅炎 P1",
+        strategy: "expand",
+        quiz: new window.QuizEngine(duelCfg),
+        currentQ: null,
+        locked: true,
+        qTimerId: null,
+        qDeadline: 0,
+        combo: 0,
+        bestCombo: 0,
+        correct: 0,
+        wrong: 0,
+        painted: 0
+      },
+      {
+        idx: 1,
+        prefix: "duel-p2",
+        teamId: 1,
+        name: duelCfg.p2Name || "藍海 P2",
+        strategy: "expand",
+        quiz: new window.QuizEngine(duelCfg),
+        currentQ: null,
+        locked: true,
+        qTimerId: null,
+        qDeadline: 0,
+        combo: 0,
+        bestCombo: 0,
+        correct: 0,
+        wrong: 0,
+        painted: 0
+      }
+    ];
+
+    switchView("view-duel");
+    $("duel-rule-pill").textContent = rule === "buzzer" ? "🔔 同題搶答 PK" : "⚡ 各自極速搶地";
+    $("duel-p1-name").textContent = state.duelPlayers[0].name;
+    $("duel-p2-name").textContent = state.duelPlayers[1].name;
+    $("duel-timer").textContent = "⏱️ " + fmtTime(state.duelTimeLeft);
+    $("duel-timer").classList.remove("urgent");
+    $("duel-feed").textContent = "⚔️ " + state.duelPlayers[0].name + " vs " + state.duelPlayers[1].name + "，準備搶佔成語王國！";
+
+    // Reset strategy buttons & UI
+    state.duelPlayers.forEach(function (p) {
+      $(p.prefix + "-combo").textContent = "連擊 x0";
+      $(p.prefix + "-combo").classList.remove("fire");
+      $(p.prefix + "-stat").textContent = "0 格";
+      $(p.prefix + "-prompt").textContent = "準備開戰...";
+      $(p.prefix + "-options").innerHTML = "";
+      $(p.prefix + "-feedback").className = "feedback-strip neutral duel-fb";
+      $(p.prefix + "-feedback").textContent = p.idx === 0
+        ? "鍵盤 A / S / D / F 或直接點擊作答！"
+        : "鍵盤 J / K / L / ; 或直接點擊作答！";
+      $(p.prefix + "-timer-wrap").classList.add("hidden");
+      document.querySelectorAll("#" + p.prefix + "-strat .strat-btn").forEach(function (b) {
+        b.classList.toggle("active", b.dataset.strat === "expand");
+      });
+    });
+
+    state.duelMap = new window.HexMapEngine($("duel-canvas"), {
+      radius: duelCfg.mapRadius,
+      teamCount: 2
+    });
+    state.duelMap.canInteract = false;
+    setTimeout(function () { if (state.duelMap) state.duelMap.resize(); }, 60);
+    updateDuelHUD();
+
+    var scopeText = (state.config.className ? state.config.className + " 班・" : "") +
+      state.duelPlayers[0].name + " VS " + state.duelPlayers[1].name + "（" +
+      (rule === "buzzer" ? "同題搶答" : "各自極速") + "）";
+
+    runStartCountdown(scopeText, function () {
+      if ($("view-duel").classList.contains("hidden")) return;
+      state.duelActive = true;
+      window.SoundFX.startBgm();
+
+      if (rule === "buzzer") {
+        loadDuelSharedQuestion();
+      } else {
+        loadDuelPlayerQuestion(0);
+        loadDuelPlayerQuestion(1);
+      }
+
+      state.duelTimerId = setInterval(function () {
+        state.duelTimeLeft--;
+        $("duel-timer").textContent = "⏱️ " + fmtTime(state.duelTimeLeft);
+
+        if (state.duelTimeLeft <= 30 && state.duelTimeLeft > 0 && !state.duelGoldenRush) {
+          state.duelGoldenRush = true;
+          $("duel-rush-banner").classList.remove("hidden");
+          $("duel-map-card").classList.add("golden-rush");
+          window.SoundFX.setBgmUrgent(true);
+          window.SoundFX.fever();
+          window.SoundFX.speak("最後三十秒！黃金逆轉時間，答對塗色加倍！");
+          $("duel-feed").textContent = "🔥 最後 30 秒黃金逆轉時間！雙方答對塗色 ×2 倍！";
+          showToast("🔥 最後 30 秒・黃金逆轉時間！塗色 ×2 倍！");
+        }
+
+        if (state.duelTimeLeft <= 15 && state.duelTimeLeft > 0) {
+          $("duel-timer").classList.add("urgent");
+          window.SoundFX.tick(state.duelTimeLeft <= 5);
+        }
+        if (state.duelTimeLeft <= 0) {
+          finishDuelGame();
+        }
+      }, 1000);
+    });
+  }
+
+  function updateDuelHUD() {
+    if (!state.duelMap) return;
+    var stats = state.duelMap.getTeamStats();
+    var strip = $("duel-team-strip");
+    var bar = $("duel-territory-bar");
+    strip.innerHTML = "";
+    bar.innerHTML = "";
+
+    stats.teams.forEach(function (t, idx) {
+      var p = state.duelPlayers[idx];
+      var displayName = p ? p.name : t.short;
+      var pill = document.createElement("div");
+      pill.className = "team-pill";
+      pill.innerHTML =
+        '<span class="team-swatch" style="background:' + t.color + '"></span>' +
+        '<span class="tp-name">' + t.icon + " " + escapeHtml(displayName) + "</span>" +
+        '<span class="tp-score">' + t.count + ' <small style="font-size:11px;opacity:.75">(' + t.percent + '%)</small></span>';
+      strip.appendChild(pill);
+
+      var seg = document.createElement("div");
+      seg.className = "territory-seg";
+      seg.style.width = ((t.count / stats.total) * 100) + "%";
+      seg.style.background = t.color;
+      bar.appendChild(seg);
+    });
+  }
+
+  function renderDuelOptions(pIdx, q) {
+    var p = state.duelPlayers[pIdx];
+    $(p.prefix + "-badge").textContent = q.promptLabel;
+    $(p.prefix + "-round").textContent = q.hintText;
+    $(p.prefix + "-prompt").textContent = q.promptText;
+
+    var wrap = $(p.prefix + "-options");
+    wrap.innerHTML = "";
+    var keyLabels = DUEL_KEYS[pIdx];
+    q.options.forEach(function (opt, idx) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "k-opt c" + idx + (opt.text.length > 10 ? " small-text" : "");
+      btn.innerHTML = '<span class="k-shape">' + keyLabels[idx] + "</span><span>" + escapeHtml(opt.text) + "</span>";
+      btn.addEventListener("click", function () { handleDuelAnswer(pIdx, idx); });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function updateDuelTimerBar(prefix, leftMs, totalMs) {
+    var pct = Math.max(0, (leftMs / totalMs) * 100);
+    var leftSec = Math.ceil(leftMs / 1000);
+    var fill = $(prefix + "-timer-fill");
+    var label = $(prefix + "-timer-sec");
+    fill.style.width = pct + "%";
+    fill.className = "q-timer-fill" + (pct <= 25 ? " danger" : pct <= 50 ? " warn" : "");
+    label.className = "q-timer-sec" + (pct <= 25 ? " danger" : "");
+    label.textContent = leftSec + "s";
+  }
+
+  function applyDuelPaint(p, power) {
+    if (!state.duelMap) return;
+    var count = power;
+    var lastMsg = "";
+    var isCapture = false;
+    for (var i = 0; i < count; i++) {
+      var pick = state.duelMap.pickSmartTarget(p.teamId, p.strategy || "expand");
+      if (!pick) break;
+      var res = state.duelMap.applyAction(p.teamId, pick.tile.key, p.name);
+      if (res) {
+        lastMsg = res.message;
+        if (res.action === "capture" || res.action === "break_shield") isCapture = true;
+        if (res.bonusEarned) {
+          count = Math.min(7, count + 1);
+          p.painted++;
+        }
+      }
+    }
+    if (p.strategy === "shield") window.SoundFX.shield();
+    else window.SoundFX.paint(isCapture);
+    var tm = TEAMS[p.teamId];
+    if (lastMsg) {
+      $("duel-feed").textContent = tm.icon + " " + p.name + "（+" + power + "格）：" + lastMsg;
+    }
+    updateDuelHUD();
+  }
+
+  function syncDuelPlayerBadges(p) {
+    var comboEl = $(p.prefix + "-combo");
+    comboEl.textContent = (p.combo >= 3 ? "🔥 " : "") + "連擊 x" + p.combo;
+    comboEl.classList.toggle("fire", p.combo >= 3);
+    $(p.prefix + "-stat").textContent = p.painted + " 格";
+  }
+
+  // ---- Rule A: Speed Mode (Independent Questions) ----
+  function loadDuelPlayerQuestion(pIdx) {
+    if (!state.duelActive) return;
+    var p = state.duelPlayers[pIdx];
+    if (p.qTimerId) { clearInterval(p.qTimerId); p.qTimerId = null; }
+    p.locked = false;
+    p.currentQ = p.quiz.nextQuestion();
+    renderDuelOptions(pIdx, p.currentQ);
+
+    var sec = state.config.questionSec || 0;
+    var wrap = $(p.prefix + "-timer-wrap");
+    if (sec > 0) {
+      wrap.classList.remove("hidden");
+      var totalMs = sec * 1000;
+      p.qDeadline = Date.now() + totalMs;
+      updateDuelTimerBar(p.prefix, totalMs, totalMs);
+      p.qTimerId = setInterval(function () {
+        var leftMs = Math.max(0, p.qDeadline - Date.now());
+        updateDuelTimerBar(p.prefix, leftMs, totalMs);
+        if (leftMs <= 0) {
+          clearInterval(p.qTimerId);
+          p.qTimerId = null;
+          handleDuelAnswer(pIdx, -1);
+        }
+      }, 100);
+    } else {
+      wrap.classList.add("hidden");
+    }
+  }
+
+  // ---- Rule B: Buzzer Mode (Shared Question PK) ----
+  function loadDuelSharedQuestion() {
+    if (!state.duelActive) return;
+    if (state.duelSharedTimerId) { clearInterval(state.duelSharedTimerId); state.duelSharedTimerId = null; }
+    state.duelSharedDone = false;
+    state.duelSharedQ = state.duelSharedQuiz.nextQuestion();
+    state.duelPlayers.forEach(function (p) {
+      p.locked = false;
+      p.currentQ = state.duelSharedQ;
+      renderDuelOptions(p.idx, state.duelSharedQ);
+      $(p.prefix + "-feedback").className = "feedback-strip neutral duel-fb";
+      $(p.prefix + "-feedback").textContent = "🔔 搶答中！先答對者奪得領土！";
+    });
+
+    var sec = state.config.questionSec || 0;
+    if (sec > 0) {
+      var totalMs = sec * 1000;
+      state.duelSharedDeadline = Date.now() + totalMs;
+      state.duelPlayers.forEach(function (p) {
+        $(p.prefix + "-timer-wrap").classList.remove("hidden");
+        updateDuelTimerBar(p.prefix, totalMs, totalMs);
+      });
+      state.duelSharedTimerId = setInterval(function () {
+        var leftMs = Math.max(0, state.duelSharedDeadline - Date.now());
+        state.duelPlayers.forEach(function (p) {
+          updateDuelTimerBar(p.prefix, leftMs, totalMs);
+        });
+        if (leftMs <= 0) {
+          clearInterval(state.duelSharedTimerId);
+          state.duelSharedTimerId = null;
+          handleDuelBuzzerTimeout();
+        }
+      }, 100);
+    } else {
+      state.duelPlayers.forEach(function (p) { $(p.prefix + "-timer-wrap").classList.add("hidden"); });
+    }
+  }
+
+  function handleDuelBuzzerTimeout() {
+    if (!state.duelActive || state.duelSharedDone || !state.duelSharedQ) return;
+    state.duelSharedDone = true;
+    var q = state.duelSharedQ;
+    window.SoundFX.timeout();
+    recordSessionWrong(state.sessionWrongs, q.item);
+    window.QuizHelpers.recordGlobalWrong(q.item);
+    updateWrongBookBadge();
+
+    state.duelPlayers.forEach(function (p) {
+      p.locked = true;
+      p.combo = 0;
+      syncDuelPlayerBadges(p);
+      $(p.prefix + "-options").querySelectorAll(".k-opt").forEach(function (b, i) {
+        b.disabled = true;
+        b.classList.add(i === q.correctIndex ? "correct-reveal" : "wrong-reveal");
+      });
+      $(p.prefix + "-feedback").className = "feedback-strip bad duel-fb";
+      $(p.prefix + "-feedback").innerHTML = "<strong>⏰ 時間到！正解：【" + escapeHtml(q.item.idiom) + "】</strong>";
+    });
+    var t = setTimeout(function () { if (state.duelActive) loadDuelSharedQuestion(); }, 1350);
+    state.duelNextTimers.push(t);
+  }
+
+  function handleDuelAnswer(pIdx, chosenIdx) {
+    if (!state.duelActive) return;
+    var rule = state.config.duelRule || "speed";
+    var p = state.duelPlayers[pIdx];
+    var opp = state.duelPlayers[1 - pIdx];
+    if (!p || p.locked) return;
+
+    if (rule === "buzzer") {
+      if (state.duelSharedDone || !state.duelSharedQ) return;
+      var q = state.duelSharedQ;
+      var isCorrect = chosenIdx === q.correctIndex;
+
+      if (isCorrect) {
+        state.duelSharedDone = true;
+        if (state.duelSharedTimerId) { clearInterval(state.duelSharedTimerId); state.duelSharedTimerId = null; }
+        p.locked = true;
+        opp.locked = true;
+        p.correct++;
+        p.combo++;
+        if (p.combo > p.bestCombo) p.bestCombo = p.combo;
+        opp.combo = 0;
+
+        var basePow = p.combo >= 5 ? 3 : p.combo >= 3 ? 2 : 1;
+        var power = state.duelGoldenRush ? basePow * 2 : basePow;
+        p.painted += power;
+        window.SoundFX.correct(p.combo);
+        if (p.combo === 5) window.SoundFX.speak(p.name + "達成五連擊！");
+        applyDuelPaint(p, power);
+
+        state.duelPlayers.forEach(function (pl) {
+          syncDuelPlayerBadges(pl);
+          $(pl.prefix + "-options").querySelectorAll(".k-opt").forEach(function (b, i) {
+            b.disabled = true;
+            b.classList.add(i === q.correctIndex ? "correct-reveal" : "wrong-reveal");
+          });
+        });
+
+        $(p.prefix + "-feedback").className = "feedback-strip good duel-fb";
+        $(p.prefix + "-feedback").innerHTML =
+          "<strong>⚡ 搶答成功！+" + power + " 格" + (state.duelGoldenRush ? "（🔥×2）" : "") +
+          "</strong><span>【" + escapeHtml(q.item.idiom) + "】" + escapeHtml(q.item.meaning) + "</span>";
+        $(opp.prefix + "-feedback").className = "feedback-strip bad duel-fb";
+        $(opp.prefix + "-feedback").innerHTML =
+          "<strong>💨 被 " + escapeHtml(p.name) + " 搶先答對！</strong><span>正解：【" + escapeHtml(q.item.idiom) + "】</span>";
+
+        var t1 = setTimeout(function () { if (state.duelActive) loadDuelSharedQuestion(); }, 920);
+        state.duelNextTimers.push(t1);
+      } else {
+        // Wrong buzz: lock ONLY this player; opponent can steal!
+        p.locked = true;
+        p.wrong++;
+        p.combo = 0;
+        window.SoundFX.wrong();
+        syncDuelPlayerBadges(p);
+        $(p.prefix + "-options").querySelectorAll(".k-opt").forEach(function (b, i) {
+          b.disabled = true;
+          if (i === chosenIdx) b.classList.add("wrong-reveal");
+        });
+
+        if (opp.locked) {
+          // Both missed!
+          state.duelSharedDone = true;
+          if (state.duelSharedTimerId) { clearInterval(state.duelSharedTimerId); state.duelSharedTimerId = null; }
+          recordSessionWrong(state.sessionWrongs, q.item);
+          window.QuizHelpers.recordGlobalWrong(q.item);
+          updateWrongBookBadge();
+          state.duelPlayers.forEach(function (pl) {
+            $(pl.prefix + "-options").querySelectorAll(".k-opt").forEach(function (b, i) {
+              b.disabled = true;
+              b.classList.add(i === q.correctIndex ? "correct-reveal" : "wrong-reveal");
+            });
+            $(pl.prefix + "-feedback").className = "feedback-strip bad duel-fb";
+            $(pl.prefix + "-feedback").innerHTML =
+              "<strong>❌ 雙方皆答錯！正解：【" + escapeHtml(q.item.idiom) + "】</strong><span>" + escapeHtml(q.item.meaning) + "</span>";
+          });
+          var t2 = setTimeout(function () { if (state.duelActive) loadDuelSharedQuestion(); }, 1450);
+          state.duelNextTimers.push(t2);
+        } else {
+          $(p.prefix + "-feedback").className = "feedback-strip bad duel-fb";
+          $(p.prefix + "-feedback").innerHTML = "<strong>🔒 搶錯鎖定！</strong><span>換 " + escapeHtml(opp.name) + " 搶答機會！</span>";
+          $(opp.prefix + "-feedback").className = "feedback-strip good duel-fb";
+          $(opp.prefix + "-feedback").innerHTML = "<strong>🎯 對手失誤！快把握機會答題搶地！</strong>";
+        }
+      }
+      return;
+    }
+
+    // ---- Rule A: Speed Mode (Independent) ----
+    if (!p.currentQ) return;
+    if (p.qTimerId) { clearInterval(p.qTimerId); p.qTimerId = null; }
+    p.locked = true;
+    var q2 = p.currentQ;
+    var isTimeout = chosenIdx === -1;
+    var ok = !isTimeout && chosenIdx === q2.correctIndex;
+
+    $(p.prefix + "-options").querySelectorAll(".k-opt").forEach(function (b, i) {
+      b.disabled = true;
+      b.classList.add(i === q2.correctIndex ? "correct-reveal" : "wrong-reveal");
+    });
+
+    var fb = $(p.prefix + "-feedback");
+    if (ok) {
+      p.correct++;
+      p.combo++;
+      if (p.combo > p.bestCombo) p.bestCombo = p.combo;
+      var baseP = p.combo >= 5 ? 3 : p.combo >= 3 ? 2 : 1;
+      var pow = state.duelGoldenRush ? baseP * 2 : baseP;
+      p.painted += pow;
+      window.SoundFX.correct(p.combo);
+      if (p.combo === 5) window.SoundFX.speak(p.name + "達成五連擊！");
+      applyDuelPaint(p, pow);
+
+      fb.className = "feedback-strip good duel-fb";
+      fb.innerHTML = "<strong>✅ 答對！+" + pow + " 格" + (state.duelGoldenRush ? "（🔥×2）" : "") +
+        "</strong><span>【" + escapeHtml(q2.item.idiom) + "】" + escapeHtml(q2.item.meaning) + "</span>";
+    } else {
+      p.wrong++;
+      p.combo = 0;
+      if (isTimeout) window.SoundFX.timeout();
+      else window.SoundFX.wrong();
+      recordSessionWrong(state.sessionWrongs, q2.item);
+      window.QuizHelpers.recordGlobalWrong(q2.item);
+      updateWrongBookBadge();
+
+      fb.className = "feedback-strip bad duel-fb";
+      fb.innerHTML = "<strong>" + (isTimeout ? "⏰ 超時！" : "❌ 答錯！") + "正解：【" + escapeHtml(q2.item.idiom) + "】</strong><span>" + escapeHtml(q2.item.meaning) + "</span>";
+    }
+    syncDuelPlayerBadges(p);
+
+    var tNext = setTimeout(function () {
+      if (state.duelActive) loadDuelPlayerQuestion(pIdx);
+    }, ok ? 700 : 1300);
+    state.duelNextTimers.push(tNext);
+  }
+
+  function finishDuelGame() {
+    var stats = state.duelMap ? state.duelMap.getTeamStats() : { total: 1, teams: [] };
+    var p1 = state.duelPlayers[0];
+    var p2 = state.duelPlayers[1];
+    var sumCorrect = (p1 ? p1.correct : 0) + (p2 ? p2.correct : 0);
+    var sumWrong = (p1 ? p1.wrong : 0) + (p2 ? p2.wrong : 0);
+    var sumTotal = sumCorrect + sumWrong;
+    var acc = sumTotal > 0 ? Math.round((sumCorrect / sumTotal) * 100) : 0;
+
+    var sorted = stats.teams.slice().sort(function (a, b) { return b.count - a.count; });
+    var winTeam = sorted[0] || { id: 0, icon: "🔥", name: "紅炎王國", percent: 0, count: 0 };
+    var isTie = sorted.length > 1 && sorted[0].count === sorted[1].count;
+    var winPlayer = winTeam.id === 0 ? p1 : p2;
+    var mvps = [p1, p2].filter(Boolean).sort(function (a, b) { return (b.painted || 0) - (a.painted || 0); });
+
+    if (sumTotal > 0) {
+      window.SyncManager.recordClassResult({
+        className: state.config.className || "雙人PK",
+        mode: state.config.duelRule === "buzzer" ? "雙人搶答" : "雙人極速",
+        edition: state.config.edition === "basic" ? "基礎" : state.config.edition === "advanced" ? "進階" : "雙版",
+        scopeLabel: state.config.customItems ? "🔥 錯題特訓" : state.config.rangeLabel,
+        winnerTeam: isTie ? "🤝 平手" : (winTeam.icon + " " + (winPlayer ? winPlayer.name : winTeam.name)),
+        winnerPercent: winTeam.percent,
+        winnerTiles: winTeam.count,
+        totalCorrect: sumCorrect,
+        totalAnswered: sumTotal,
+        accuracy: acc,
+        topMvp: mvps[0] ? mvps[0].name : "-",
+        playerCount: 2
+      });
+    }
+
+    var wrongsCopy = state.sessionWrongs;
+    cleanupDuel();
+    window.SoundFX.victory();
+    window.SoundFX.speak(isTie ? "時間到！雙方勢均力敵平手！" : ("時間到！" + (winPlayer ? winPlayer.name : winTeam.name) + "獲勝！"));
+
+    showResultsView({
+      stats: stats,
+      customTitle: isTie
+        ? "🤝 勢均力敵！雙方平手！"
+        : (winTeam.icon + " " + (winPlayer ? winPlayer.name : winTeam.name) + " 贏得雙人對決！"),
+      subtitle: (state.config.className ? "【" + state.config.className + " 班】" : "") +
+        "雙方共答對 " + sumCorrect + " / " + sumTotal + " 題（" + acc + "%）",
+      wrongs: wrongsCopy,
+      mvps: mvps,
+      replayFn: function () { startDuelGame(state.config.customItems); }
     });
   }
 
@@ -1581,7 +2132,7 @@
   function bindAllEvents() {
     // Top bar
     $("btn-home-logo").addEventListener("click", function () {
-      cleanupArena(); cleanupHost(); cleanupStudent();
+      cleanupArena(); cleanupDuel(); cleanupHost(); cleanupStudent();
       switchView("view-home");
     });
     $("btn-open-classboard").addEventListener("click", openClassBoardModal);
@@ -1700,6 +2251,7 @@
     // Launch buttons
     $("btn-launch-game").addEventListener("click", function () {
       if (state.selectedMode === "host") startHostLobby();
+      else if (state.selectedMode === "duel") startDuelGame(null);
       else startArenaGame(null);
     });
     $("btn-start-wrong-battle").addEventListener("click", function () {
@@ -1711,6 +2263,30 @@
     $("btn-auto-paint").addEventListener("click", triggerAutoPaintOne);
     $("btn-arena-finish").addEventListener("click", finishArenaGame);
     $("btn-arena-exit").addEventListener("click", function () { cleanupArena(); switchView("view-home"); });
+
+    // Duel controls
+    $("btn-duel-flip").addEventListener("click", function () {
+      state.duelFaceToFace = !state.duelFaceToFace;
+      $("duel-grid").classList.toggle("face-to-face", state.duelFaceToFace);
+      $("btn-duel-flip").classList.toggle("active", state.duelFaceToFace);
+      window.SoundFX.click();
+      setTimeout(function () { if (state.duelMap) state.duelMap.resize(); }, 80);
+      showToast(state.duelFaceToFace ? "🔄 已開啟面對面 180° 模式（適合兩人共放平板對決）" : "已切回左右並排模式");
+    });
+    $("btn-duel-finish").addEventListener("click", finishDuelGame);
+    $("btn-duel-exit").addEventListener("click", function () { cleanupDuel(); switchView("view-home"); });
+    document.querySelectorAll("#duel-p1-strat .strat-btn, #duel-p2-strat .strat-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var pIdx = parseInt(btn.dataset.p, 10);
+        if (!state.duelPlayers[pIdx]) return;
+        state.duelPlayers[pIdx].strategy = btn.dataset.strat;
+        var parentId = pIdx === 0 ? "#duel-p1-strat" : "#duel-p2-strat";
+        document.querySelectorAll(parentId + " .strat-btn").forEach(function (b) {
+          b.classList.toggle("active", b === btn);
+        });
+        window.SoundFX.click();
+      });
+    });
 
     // Host controls
     $("btn-host-copy-link").addEventListener("click", function () {
@@ -1764,7 +2340,11 @@
       copyWrongListText(lastSessionWrongItems);
     });
 
-    // Keyboard shortcuts (1-4 answer, Space auto-paint)
+    // Keyboard shortcuts:
+    // - Solo Arena: 1-4 answer, Space auto-paint
+    // - 1v1 Duel: P1 = A/S/D/F, P2 = J/K/L/; (using ev.code so Chinese Zhuyin IME works!)
+    var P1_CODES = { KeyA: 0, KeyS: 1, KeyD: 2, KeyF: 3 };
+    var P2_CODES = { KeyJ: 0, KeyK: 1, KeyL: 2, Semicolon: 3 };
     document.addEventListener("keydown", function (ev) {
       if (ev.target && /INPUT|TEXTAREA|SELECT/.test(ev.target.tagName)) return;
       if (!$("view-arena").classList.contains("hidden")) {
@@ -1773,6 +2353,14 @@
         } else if (ev.code === "Space" && state.arenaCharges > 0) {
           ev.preventDefault();
           triggerAutoPaintOne();
+        }
+      } else if (!$("view-duel").classList.contains("hidden") && state.duelActive) {
+        if (P1_CODES[ev.code] !== undefined) {
+          ev.preventDefault();
+          handleDuelAnswer(0, P1_CODES[ev.code]);
+        } else if (P2_CODES[ev.code] !== undefined) {
+          ev.preventDefault();
+          handleDuelAnswer(1, P2_CODES[ev.code]);
         }
       }
     });

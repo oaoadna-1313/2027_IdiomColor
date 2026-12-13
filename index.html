@@ -63,11 +63,11 @@
         <h3>單人 vs AI 王國</h3>
         <p>自己代表王國出征，跟 AI 陣營限時搶地！連對觸發雙倍塗色，回家刷題超有感。</p>
       </button>
-      <button type="button" class="mode-card" data-mode="classroom">
-        <span class="mode-tag">免網路</span>
-        <span class="mode-icon">🖥️</span>
-        <h3>課堂單機分組</h3>
-        <p>老師大螢幕投影，全班分 2～4 組舉牌搶答，答對由老師點擊地圖塗色擴張。</p>
+      <button type="button" class="mode-card" data-mode="duel">
+        <span class="mode-tag hot">雙人PK</span>
+        <span class="mode-icon">🆚</span>
+        <h3>雙人同機對戰</h3>
+        <p>共用一台平板或電腦 1v1 廝殺！支援「各自極速搶地」與「同題搶答」，含面對面翻轉！</p>
       </button>
       <button type="button" class="mode-card" data-mode="host">
         <span class="mode-tag live">全班即時</span>
@@ -145,12 +145,20 @@
           </div>
         </div>
 
-        <div class="field">
+        <div class="field" id="wrap-teams">
           <label for="cfg-teams">5. 王國陣營數</label>
           <select id="cfg-teams">
             <option value="2" selected>2 大王國（紅炎 vs 藍海）</option>
             <option value="3">3 大王國（紅／藍／翠林）</option>
             <option value="4">4 大王國（紅／藍／翠／金陽）</option>
+          </select>
+        </div>
+
+        <div class="field hidden" id="wrap-duel-rule">
+          <label for="cfg-duel-rule">5. 雙人對戰規則</label>
+          <select id="cfg-duel-rule">
+            <option value="speed" selected>⚡ 各自極速搶地（獨立出題・比手速）</option>
+            <option value="buzzer">🔔 同題搶答 PK（共用題目・比反應）</option>
           </select>
         </div>
 
@@ -205,6 +213,16 @@
             <option value="2">🌿 翠林王國</option>
             <option value="3">⚡ 金陽王國</option>
           </select>
+        </div>
+
+        <div class="field hidden" id="wrap-duel-p1">
+          <label for="cfg-p1-name">9. 🔥 P1 紅炎領主（按鍵 ASDF）</label>
+          <input type="text" id="cfg-p1-name" maxlength="10" placeholder="例如：紅炎勇者" value="紅炎 P1">
+        </div>
+
+        <div class="field hidden" id="wrap-duel-p2">
+          <label for="cfg-p2-name">10. 🌊 P2 藍海領主（按鍵 JKL;）</label>
+          <input type="text" id="cfg-p2-name" maxlength="10" placeholder="例如：藍海勇者" value="藍海 P2">
         </div>
       </div>
 
@@ -318,6 +336,109 @@
           </label>
           <span style="font-size:12.5px;font-weight:800;color:var(--muted)" id="arena-personal-stat">答對 0 / 0</span>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== VIEW 2B: 1v1 DUEL ARENA ==================== -->
+  <section class="arena-shell hidden" id="view-duel" style="max-width:1440px">
+    <div class="hud-bar">
+      <div class="team-strip" id="duel-team-strip"></div>
+      <span class="q-badge" id="duel-rule-pill" style="background:rgba(255,207,51,0.2);color:#ffe07d;border:1px solid rgba(255,207,51,0.45)">⚡ 各自極速搶地</span>
+      <div class="timer-box" id="duel-timer">⏱️ 03:00</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button type="button" class="pill-btn" id="btn-duel-flip" title="兩人坐平板兩端面對面對戰">🔄 面對面 180°</button>
+        <button type="button" class="pill-btn" id="btn-duel-finish">🏁 提早結算</button>
+        <button type="button" class="pill-btn" id="btn-duel-exit">↩️ 回大廳</button>
+      </div>
+    </div>
+
+    <div class="territory-bar" id="duel-territory-bar"></div>
+    <div class="rush-banner hidden" id="duel-rush-banner">
+      🔥 最後 30 秒・黃金逆轉時間！雙方答對塗色格數 ×2 倍，絕殺翻盤！
+    </div>
+
+    <div class="duel-grid" id="duel-grid">
+      <!-- P1 Left / Top Panel (Red Kingdom) -->
+      <div class="duel-player-card p1" id="duel-p1-card">
+        <div class="duel-p-head">
+          <div class="duel-p-title">
+            <span class="duel-p-tag p1">🔥 P1</span>
+            <strong id="duel-p1-name">紅炎 P1</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="combo-badge" id="duel-p1-combo">連擊 x0</span>
+            <span class="duel-p-stat" id="duel-p1-stat">0 格</span>
+          </div>
+        </div>
+
+        <div class="duel-strat-row" id="duel-p1-strat">
+          <button type="button" class="strat-btn active" data-p="0" data-strat="expand">🌱 擴張</button>
+          <button type="button" class="strat-btn" data-p="0" data-strat="attack">⚔️ 進攻</button>
+          <button type="button" class="strat-btn" data-p="0" data-strat="shield">🛡️ 築盾</button>
+        </div>
+
+        <div class="q-timer-wrap hidden" id="duel-p1-timer-wrap">
+          <div class="q-timer-track"><div class="q-timer-fill" id="duel-p1-timer-fill"></div></div>
+          <span class="q-timer-sec" id="duel-p1-timer-sec">15s</span>
+        </div>
+
+        <div class="q-prompt-box duel-prompt-box">
+          <div class="duel-q-meta">
+            <span class="q-badge" id="duel-p1-badge">例句填空</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:700" id="duel-p1-round">第 1 回</span>
+          </div>
+          <p class="q-prompt-text duel-q-text" id="duel-p1-prompt">準備開戰...</p>
+        </div>
+
+        <div class="kahoot-options duel-options" id="duel-p1-options"></div>
+        <div class="feedback-strip neutral duel-fb" id="duel-p1-feedback">鍵盤 A / S / D / F 或直接點擊作答！</div>
+      </div>
+
+      <!-- Center Shared Hex Map -->
+      <div class="map-card duel-map-card" id="duel-map-card">
+        <div class="map-canvas-wrap" style="min-height:420px">
+          <canvas id="duel-canvas"></canvas>
+        </div>
+        <div class="map-overlay-bottom">
+          <div class="feed-pill" id="duel-feed">⚔️ 紅炎 vs 藍海，領土爭奪戰一觸即發！</div>
+        </div>
+      </div>
+
+      <!-- P2 Right / Bottom Panel (Blue Kingdom) -->
+      <div class="duel-player-card p2" id="duel-p2-card">
+        <div class="duel-p-head">
+          <div class="duel-p-title">
+            <span class="duel-p-tag p2">🌊 P2</span>
+            <strong id="duel-p2-name">藍海 P2</strong>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <span class="combo-badge" id="duel-p2-combo">連擊 x0</span>
+            <span class="duel-p-stat" id="duel-p2-stat">0 格</span>
+          </div>
+        </div>
+
+        <div class="duel-strat-row" id="duel-p2-strat">
+          <button type="button" class="strat-btn active" data-p="1" data-strat="expand">🌱 擴張</button>
+          <button type="button" class="strat-btn" data-p="1" data-strat="attack">⚔️ 進攻</button>
+          <button type="button" class="strat-btn" data-p="1" data-strat="shield">🛡️ 築盾</button>
+        </div>
+
+        <div class="q-timer-wrap hidden" id="duel-p2-timer-wrap">
+          <div class="q-timer-track"><div class="q-timer-fill" id="duel-p2-timer-fill"></div></div>
+          <span class="q-timer-sec" id="duel-p2-timer-sec">15s</span>
+        </div>
+
+        <div class="q-prompt-box duel-prompt-box">
+          <div class="duel-q-meta">
+            <span class="q-badge" id="duel-p2-badge">例句填空</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:700" id="duel-p2-round">第 1 回</span>
+          </div>
+          <p class="q-prompt-text duel-q-text" id="duel-p2-prompt">準備開戰...</p>
+        </div>
+
+        <div class="kahoot-options duel-options" id="duel-p2-options"></div>
+        <div class="feedback-strip neutral duel-fb" id="duel-p2-feedback">鍵盤 J / K / L / ; 或直接點擊作答！</div>
       </div>
     </div>
   </section>

@@ -1190,6 +1190,132 @@ button { cursor: pointer; }
   .cb-podium { grid-template-columns: 1fr; }
 }
 
+/* ---------- 1v1 Duel Mode Layout ---------- */
+.duel-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(320px, 1.05fr) minmax(300px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+.duel-player-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  border-top: 6px solid var(--brand);
+}
+.duel-player-card.p1 { border-top-color: #e63946; }
+.duel-player-card.p2 { border-top-color: #1d7afc; }
+.duel-p-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.duel-p-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+}
+.duel-p-tag {
+  padding: 3px 9px;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 900;
+}
+.duel-p-tag.p1 { background: #e63946; }
+.duel-p-tag.p2 { background: #1d7afc; }
+.duel-p-stat {
+  font-size: 13px;
+  font-weight: 900;
+  color: #263b5e;
+  background: #edf3fc;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+.duel-strat-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.duel-strat-row .strat-btn {
+  padding: 6px 4px;
+  font-size: 12px;
+}
+.duel-prompt-box {
+  min-height: 102px;
+  padding: 12px;
+}
+.duel-q-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.duel-q-text {
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+.duel-options .k-opt {
+  min-height: 62px;
+  padding: 10px 10px;
+  font-size: 15px;
+  gap: 8px;
+}
+.duel-options .k-opt.small-text { font-size: 13px; }
+.duel-options .k-shape {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+  font-weight: 900;
+}
+.duel-fb {
+  min-height: 52px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+}
+.duel-map-card { min-height: 500px; }
+
+/* Face-to-Face 180 deg mode for iPad / Tablet flat on desk */
+.duel-grid.face-to-face {
+  grid-template-columns: 1fr;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.duel-grid.face-to-face .duel-player-card.p1 {
+  transform: rotate(180deg);
+}
+.duel-grid.face-to-face .duel-map-card {
+  min-height: 300px;
+}
+.duel-grid.face-to-face .duel-map-card .map-canvas-wrap {
+  min-height: 280px !important;
+}
+@media (max-width: 1080px) {
+  .duel-grid:not(.face-to-face) {
+    grid-template-columns: 1fr 1fr;
+  }
+  .duel-grid:not(.face-to-face) .duel-map-card {
+    grid-column: 1 / -1;
+    order: -1;
+    min-height: 320px;
+  }
+  .duel-grid:not(.face-to-face) .duel-map-card .map-canvas-wrap {
+    min-height: 300px !important;
+  }
+}
+@media (max-width: 680px) {
+  .duel-grid:not(.face-to-face) {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---------- Responsive ---------- */
 @media (max-width: 980px) {
   .hero-card { grid-template-columns: 1fr; }
