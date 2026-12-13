@@ -401,6 +401,19 @@
     saveLocalClassBoard([]);
   }
 
+  function deleteClassRecord(id) {
+    if (!id) return Promise.resolve();
+    var local = loadLocalClassBoard().filter(function (r) { return r && r.id !== id; });
+    saveLocalClassBoard(local);
+    var cfg = loadFirebaseConfig();
+    if (cfg && cfg.databaseURL) {
+      return ensureFirebaseSDK(cfg).then(function (db) {
+        return db.ref("idiom_kingdom_leaderboard/" + id).remove();
+      }).catch(function () {});
+    }
+    return Promise.resolve();
+  }
+
   function clearAllClassBoard() {
     saveLocalClassBoard([]);
     try { localStorage.removeItem("idiom_kingdom_class_board_v1"); } catch (e) {}
@@ -435,6 +448,7 @@
     recordClassResult: recordClassResult,
     fetchClassLeaderboard: fetchClassLeaderboard,
     clearLocalClassBoard: clearLocalClassBoard,
+    deleteClassRecord: deleteClassRecord,
     clearAllClassBoard: clearAllClassBoard
   };
 })();

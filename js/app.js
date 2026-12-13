@@ -1965,8 +1965,111 @@
     startArenaGame(list);
   }
 
-  // ==================== CLASS LEADERBOARD MODAL ====================
+  // ==================== CLASS LEADERBOARD & TEACHER AUTH (SHA-256) ====================
+  var TEACHER_HASH_SHA256 = "7bb3615c6fffb5c6aa3c9a16bf2217dd103ee3b5af80048b183e2d705467c7ef";
   var cachedClassRecords = [];
+  var teacherUnlocked = false;
+  var clearArmed = false;
+
+  // Standard SHA-256 via Web Crypto API (with pure-JS fallback only if file:// lacks crypto.subtle)
+  function sha256Fallback(ascii) {
+    function rr(v, a) { return (v >>> a) | (v << (32 - a)); }
+    var m = Math.pow(2, 32), i, j, res = "";
+    var words = [], bitLen = ascii.length * 8;
+    var hash = [], k = [], pc = 0, isComp = {};
+    for (var cand = 2; pc < 64; cand++) {
+      if (!isComp[cand]) {
+        for (i = 0; i < 313; i += cand) isComp[i] = cand;
+        hash[pc] = (Math.pow(cand, 0.5) * m) | 0;
+        k[pc++] = (Math.pow(cand, 1 / 3) * m) | 0;
+      }
+    }
+    ascii += "\x80";
+    while ((ascii.length % 64) - 56) ascii += "\x00";
+    for (i = 0; i < ascii.length; i++) {
+      j = ascii.charCodeAt(i);
+      words[i >> 2] |= j << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (bitLen / m) | 0;
+    words[words.length] = bitLen | 0;
+    for (j = 0; j < words.length;) {
+      var w = words.slice(j, (j += 16)), oldH = hash.slice(0, 8);
+      for (i = 0; i < 64; i++) {
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var t1 = hash[7] + (rr(e, 6) ^ rr(e, 11) ^ rr(e, 25)) + ((e & hash[5]) ^ ((~e) & hash[6])) + k[i] +
+          (w[i] = (i < 16) ? w[i] : (w[i - 16] + (rr(w15, 7) ^ rr(w15, 18) ^ (w15 >>> 3)) + w[i - 7] + (rr(w2, 17) ^ rr(w2, 19) ^ (w2 >>> 10))) | 0);
+        var t2 = (rr(a, 2) ^ rr(a, 13) ^ rr(a, 22)) + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+        hash = [(t1 + t2) | 0].concat(hash);
+        hash[4] = (hash[4] + t1) | 0;
+      }
+      for (i = 0; i < 8; i++) hash[i] = (hash[i] + oldH[i]) | 0;
+    }
+    for (i = 0; i < 8; i++) {
+      for (j = 3; j + 1; j--) {
+        var b = (hash[i] >> (j * 8)) & 255;
+        res += (b < 16 ? "0" : "") + b.toString(16);
+      }
+    }
+    return res;
+  }
+
+  function sha256Hex(text) {
+    if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+      var data = new TextEncoder().encode(text);
+      return window.crypto.subtle.digest("SHA-256", data).then(function (buf) {
+        return Array.from(new Uint8Array(buf))
+          .map(function (b) { return b.toString(16).padStart(2, "0"); })
+          .join("");
+      });
+    }
+    return Promise.resolve(sha256Fallback(unescape(encodeURIComponent(text))));
+  }
+
+  function updateTeacherBarUI() {
+    clearArmed = false;
+    $("cb-teacher-bar").classList.toggle("hidden", !teacherUnlocked);
+    $("btn-cb-teacher").classList.toggle("hidden", teacherUnlocked);
+    $("btn-cb-clear").textContent = "🗑️ 清空全部排行榜";
+  }
+
+  function openTeacherAuthModal() {
+    $("teacher-pwd-input").value = "";
+    $("teacher-auth-err").textContent = "";
+    $("modal-teacher-auth").classList.remove("hidden");
+    setTimeout(function () { $("teacher-pwd-input").focus(); }, 40);
+  }
+
+  function closeTeacherAuthModal() {
+    $("teacher-pwd-input").value = "";
+    $("teacher-auth-err").textContent = "";
+    $("modal-teacher-auth").classList.add("hidden");
+  }
+
+  function verifyTeacherAuth() {
+    var pwd = $("teacher-pwd-input").value || "";
+    if (!pwd) {
+      $("teacher-auth-err").textContent = "請輸入教師管理密碼";
+      return;
+    }
+    sha256Hex(pwd).then(function (digest) {
+      if (digest === TEACHER_HASH_SHA256) {
+        teacherUnlocked = true;
+        closeTeacherAuthModal();
+        updateTeacherBarUI();
+        // Switch to recent records view so single-row delete is immediately visible
+        if ($("cb-sort-by").value === "summary") {
+          $("cb-sort-by").value = "recent";
+        }
+        renderClassBoard();
+        showToast("🔓 教師管理模式已解鎖");
+      } else {
+        $("teacher-auth-err").textContent = "❌ 密碼錯誤，請重新輸入";
+        $("teacher-pwd-input").value = "";
+        $("teacher-pwd-input").focus();
+      }
+    });
+  }
 
   function fmtDateShort(ts) {
     if (!ts) return "";
@@ -1977,6 +2080,7 @@
   }
 
   function openClassBoardModal() {
+    updateTeacherBarUI();
     $("modal-classboard").classList.remove("hidden");
     $("cb-podium").innerHTML = "";
     $("cb-table-wrap").innerHTML = '<p style="text-align:center;padding:20px;color:var(--muted);font-weight:700">載入班級榮譽榜中...</p>';
@@ -2096,7 +2200,9 @@
       }).join("");
 
       tableWrap.innerHTML =
-        '<table class="wrong-table"><thead><tr><th>名次</th><th>班級</th><th>模式/範圍</th><th>冠軍王國</th><th>答對/正確率</th><th>MVP</th><th>時間</th></tr></thead><tbody>' +
+        '<table class="wrong-table"><thead><tr><th>名次</th><th>班級</th><th>模式/範圍</th><th>冠軍王國</th><th>答對/正確率</th><th>MVP</th><th>時間</th>' +
+        (teacherUnlocked ? "<th>管理</th>" : "") +
+        "</tr></thead><tbody>" +
         sorted.map(function (r, i) {
           return "<tr><td><strong>#" + (i + 1) + "</strong></td>" +
             '<td><span class="idiom-chip">' + escapeHtml(r.className) + "</span></td>" +
@@ -2104,8 +2210,22 @@
             "<td>" + escapeHtml(r.winnerTeam) + " <strong>" + (r.winnerPercent || 0) + "%</strong></td>" +
             "<td>" + (r.totalCorrect || 0) + "/" + (r.totalAnswered || 0) + " (" + (r.accuracy || 0) + "%)</td>" +
             "<td>" + escapeHtml(r.topMvp || "-") + "</td>" +
-            "<td style='font-size:12px;color:var(--muted);white-space:nowrap'>" + fmtDateShort(r.createdAt) + "</td></tr>";
+            "<td style='font-size:12px;color:var(--muted);white-space:nowrap'>" + fmtDateShort(r.createdAt) + "</td>" +
+            (teacherUnlocked ? '<td><button type="button" class="btn-del-row" data-del-id="' + escapeHtml(r.id) + '">🗑️ 刪除</button></td>' : "") +
+            "</tr>";
         }).join("") + "</tbody></table>";
+
+      if (teacherUnlocked) {
+        tableWrap.querySelectorAll(".btn-del-row").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var id = btn.dataset.delId;
+            window.SyncManager.deleteClassRecord(id).then(function () {
+              showToast("🗑️ 已刪除該筆紀錄");
+              openClassBoardModal();
+            });
+          });
+        });
+      }
     }
   }
 
@@ -2136,16 +2256,51 @@
       switchView("view-home");
     });
     $("btn-open-classboard").addEventListener("click", openClassBoardModal);
-    $("btn-close-classboard").addEventListener("click", function () { $("modal-classboard").classList.add("hidden"); });
+    $("btn-close-classboard").addEventListener("click", function () {
+      teacherUnlocked = false;
+      updateTeacherBarUI();
+      $("modal-classboard").classList.add("hidden");
+    });
     $("cb-filter-scope").addEventListener("change", renderClassBoard);
     $("cb-sort-by").addEventListener("change", renderClassBoard);
     $("btn-cb-copy").addEventListener("click", copyClassBoardText);
+    $("btn-cb-teacher").addEventListener("click", openTeacherAuthModal);
+    $("btn-cb-lock").addEventListener("click", function () {
+      teacherUnlocked = false;
+      updateTeacherBarUI();
+      renderClassBoard();
+      showToast("🔒 已鎖定教師管理模式");
+    });
     $("btn-cb-clear").addEventListener("click", function () {
-      if (!window.confirm("確定要清空所有班級排行榜紀錄（含雲端同步紀錄）嗎？")) return;
+      if (!teacherUnlocked) return openTeacherAuthModal();
+      if (!clearArmed) {
+        clearArmed = true;
+        $("btn-cb-clear").textContent = "⚠️ 再點一次確認清空全部";
+        setTimeout(function () {
+          if (clearArmed) {
+            clearArmed = false;
+            $("btn-cb-clear").textContent = "🗑️ 清空全部排行榜";
+          }
+        }, 4000);
+        return;
+      }
+      clearArmed = false;
       window.SyncManager.clearAllClassBoard().then(function () {
+        $("btn-cb-clear").textContent = "🗑️ 清空全部排行榜";
         openClassBoardModal();
-        showToast("✅ 已清空班級排行榜紀錄");
+        showToast("✅ 已清空全部班級排行榜紀錄");
       });
+    });
+
+    // Teacher Auth Modal bindings
+    $("btn-close-teacher-auth").addEventListener("click", closeTeacherAuthModal);
+    $("btn-cancel-teacher-auth").addEventListener("click", closeTeacherAuthModal);
+    $("btn-submit-teacher-auth").addEventListener("click", verifyTeacherAuth);
+    $("teacher-pwd-input").addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        verifyTeacherAuth();
+      }
     });
     $("btn-toggle-bgm").addEventListener("click", function () {
       var m = window.SoundFX.toggleBgm();

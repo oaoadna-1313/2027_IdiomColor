@@ -673,11 +673,41 @@
           <option value="recent">🕒 最新戰役紀錄</option>
         </select>
         <button type="button" class="btn btn-blue btn-sm" id="btn-cb-copy">📋 複製班級榜公告</button>
-        <button type="button" class="btn btn-danger btn-sm" id="btn-cb-clear">🗑️ 清空排行榜</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-cb-teacher">🔒 教師管理</button>
+      </div>
+
+      <div class="cb-teacher-bar hidden" id="cb-teacher-bar">
+        <span style="font-size:13px;font-weight:900;color:#8c2d00">🔓 教師管理已解鎖（切換「單場紀錄」可逐筆刪除）</span>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-danger btn-sm" id="btn-cb-clear">🗑️ 清空全部排行榜</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cb-lock">🔒 鎖定</button>
+        </div>
       </div>
 
       <div class="cb-podium" id="cb-podium"></div>
       <div id="cb-table-wrap" style="max-height:46vh;overflow-y:auto;margin-top:12px"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TEACHER AUTH (SHA-256 MASKED) ==================== -->
+  <div class="modal-backdrop hidden" id="modal-teacher-auth" style="z-index:90">
+    <div class="modal-box" style="max-width:400px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <h3 style="margin:0">🔒 教師管理驗證</h3>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-teacher-auth">✕ 關閉</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted);line-height:1.6">
+        為防止排行榜資料遭到誤刪，請輸入教師管理通行密碼以解鎖刪除與清空功能。
+      </p>
+      <div class="field">
+        <label for="teacher-pwd-input">教師管理密碼</label>
+        <input type="password" id="teacher-pwd-input" placeholder="請輸入密碼" autocomplete="off">
+      </div>
+      <div id="teacher-auth-err" style="color:#c71632;font-size:13px;font-weight:800;margin-top:8px;min-height:18px"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-teacher-auth">取消</button>
+        <button type="button" class="btn btn-blue btn-sm" id="btn-submit-teacher-auth">🔓 驗證解鎖</button>
+      </div>
     </div>
   </div>
 
