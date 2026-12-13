@@ -222,7 +222,7 @@
 
   LocalRoomAdapter.prototype.joinPlayer = function (player) {
     var room = this._readRoom();
-    if (!room) return Promise.reject(new Error("找不到此房間代碼（請確認老師已開房）"));
+    if (!room) return Promise.reject(new Error("找不到此遊戲教室代碼（請確認老師已開啟遊戲教室）"));
     room.players[player.id] = player;
     this._writeRoom(room);
     return Promise.resolve(room.meta);
@@ -313,7 +313,7 @@
   FirebaseRoomAdapter.prototype.joinPlayer = function (player) {
     var self = this;
     return this.checkRoomExists().then(function (meta) {
-      if (!meta) throw new Error("找不到此房間代碼，請確認老師是否已開啟房間");
+      if (!meta) throw new Error("找不到此遊戲教室代碼，請確認老師是否已開啟遊戲教室");
       return self.rootRef.child("players/" + player.id).set(player).then(function () {
         return meta;
       });
@@ -336,7 +336,7 @@
   };
 
   // ---------------- Class Leaderboard Store (Local + Optional Firebase) ----------------
-  var CLASS_BOARD_KEY = "idiom_kingdom_class_board_v1";
+  var CLASS_BOARD_KEY = "idiom_kingdom_class_board_v2";
 
   function loadLocalClassBoard() {
     try {
@@ -401,6 +401,18 @@
     saveLocalClassBoard([]);
   }
 
+  function clearAllClassBoard() {
+    saveLocalClassBoard([]);
+    try { localStorage.removeItem("idiom_kingdom_class_board_v1"); } catch (e) {}
+    var cfg = loadFirebaseConfig();
+    if (cfg && cfg.databaseURL) {
+      return ensureFirebaseSDK(cfg).then(function (db) {
+        return db.ref("idiom_kingdom_leaderboard").remove();
+      }).catch(function () {});
+    }
+    return Promise.resolve();
+  }
+
   window.SyncManager = {
     genId: genId,
     genPin: genPin,
@@ -422,6 +434,7 @@
     },
     recordClassResult: recordClassResult,
     fetchClassLeaderboard: fetchClassLeaderboard,
-    clearLocalClassBoard: clearLocalClassBoard
+    clearLocalClassBoard: clearLocalClassBoard,
+    clearAllClassBoard: clearAllClassBoard
   };
 })();

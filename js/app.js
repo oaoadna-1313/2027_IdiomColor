@@ -1,4 +1,4 @@
-// 成語塗色王國主控邏輯（單人AI / 課堂單機分組 / 教師多人開房 / 學生手機端）
+// 成語塗色王國主控邏輯（單人AI / 雙人同機對戰 / 教師開遊戲教室 / 學生加入遊戲教室）
 (function () {
   var SHAPES = ["▲", "◆", "●", "■"];
   var TEAMS = window.HexMapEngine.TEAMS;
@@ -264,8 +264,8 @@
       $("config-mode-hint").textContent = "雙人同機 1v1 對戰（平板觸控＋鍵盤 ASDF vs JKL;）";
       $("btn-launch-game").textContent = "🆚 開始雙人 1v1 領土爭霸！";
     } else if (mode === "host") {
-      $("config-mode-hint").textContent = "教師大螢幕開房模式（產生 PIN 與 QR Code）";
-      $("btn-launch-game").textContent = "👑 建立課堂多人房間！";
+      $("config-mode-hint").textContent = "教師開遊戲教室模式（產生 6 碼代碼與 QR Code）";
+      $("btn-launch-game").textContent = "👑 建立遊戲教室！";
     }
   }
 
@@ -1337,7 +1337,7 @@
         });
       });
     }).catch(function (err) {
-      showToast("開房失敗：" + err.message);
+      showToast("建立遊戲教室失敗：" + err.message);
     });
   }
 
@@ -1619,7 +1619,7 @@
   function joinRoomAsStudent() {
     var pin = ($("join-pin-input").value || "").replace(/\D/g, "").slice(0, 6);
     var name = ($("join-name-input").value || "").trim();
-    if (pin.length !== 6) return showToast("請輸入 6 位數房間代碼！");
+    if (pin.length !== 6) return showToast("請輸入 6 位數遊戲教室代碼！");
     if (!name) return showToast("請先填寫座號或暱稱！");
 
     cleanupStudent();
@@ -1627,7 +1627,7 @@
       state.stSync = adapter;
       state.stPin = pin;
       return adapter.checkRoomExists().then(function (meta) {
-        if (!meta) throw new Error("找不到房間 " + pin + "（若為本機測試，請確認老師分頁已開啟）");
+        if (!meta) throw new Error("找不到遊戲教室 " + pin + "（請確認老師大螢幕已建立教室）");
         var tc = (meta.config && meta.config.teamCount) || 2;
         var teamId = state.stTeamPick === "auto"
           ? Math.floor(Math.random() * tc)
@@ -1653,7 +1653,7 @@
       $("student-play-card").classList.add("hidden");
       $("st-wait-icon").textContent = tm.icon;
       $("st-wait-title").textContent = state.stPlayer.name + "，歡迎加入 " + tm.name + "！";
-      $("st-wait-badge").textContent = "房間 " + state.stPin + "・" + tm.icon + " " + tm.name;
+      $("st-wait-badge").textContent = "遊戲教室 " + state.stPin + "・" + tm.icon + " " + tm.name;
       $("st-wait-badge").style.background = tm.color;
       window.SoundFX.click();
 
@@ -1680,7 +1680,7 @@
 
       if (meta.status === "playing") beginStudentPlay(meta);
     }).catch(function (err) {
-      showToast(err.message || "加入房間失敗");
+      showToast(err.message || "加入遊戲教室失敗");
     });
   }
 
@@ -2141,9 +2141,11 @@
     $("cb-sort-by").addEventListener("change", renderClassBoard);
     $("btn-cb-copy").addEventListener("click", copyClassBoardText);
     $("btn-cb-clear").addEventListener("click", function () {
-      window.SyncManager.clearLocalClassBoard();
-      openClassBoardModal();
-      showToast("已清空本機班級戰績紀錄");
+      if (!window.confirm("確定要清空所有班級排行榜紀錄（含雲端同步紀錄）嗎？")) return;
+      window.SyncManager.clearAllClassBoard().then(function () {
+        openClassBoardModal();
+        showToast("✅ 已清空班級排行榜紀錄");
+      });
     });
     $("btn-toggle-bgm").addEventListener("click", function () {
       var m = window.SoundFX.toggleBgm();
@@ -2373,7 +2375,7 @@
       selectHomeMode("student");
       $("join-pin-input").value = joinPin.replace(/\D/g, "").slice(0, 6);
       $("join-name-input").focus();
-      showToast("已自動帶入房間碼 " + joinPin + "，輸入暱稱即可加入！");
+      showToast("已自動帶入遊戲教室代碼 " + joinPin + "，輸入暱稱即可加入！");
     }
   }
 

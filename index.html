@@ -72,14 +72,14 @@
       <button type="button" class="mode-card" data-mode="host">
         <span class="mode-tag live">全班即時</span>
         <span class="mode-icon">👑</span>
-        <h3>教師多人開房</h3>
-        <p>建立 6 碼房間 PIN 與 QR Code，全班學生用平板手機掃碼分隊即時搶地！</p>
+        <h3>教師開遊戲教室</h3>
+        <p>建立 6 碼遊戲教室代碼與 QR Code，全班學生用平板手機掃碼分隊即時搶地！</p>
       </button>
       <button type="button" class="mode-card" data-mode="student">
         <span class="mode-tag live">學生端</span>
         <span class="mode-icon">📱</span>
-        <h3>學生加入房間</h3>
-        <p>輸入老師大螢幕上的 6 碼房間代碼，選擇王國陣營，立刻拿起手機作答搶地！</p>
+        <h3>學生加入遊戲教室</h3>
+        <p>輸入老師大螢幕上的 6 碼遊戲教室代碼，選擇王國陣營，立刻拿起手機作答搶地！</p>
       </button>
     </section>
 
@@ -240,12 +240,12 @@
     <!-- Student Quick Join Card (Shown when Student mode selected) -->
     <section class="panel hidden" id="home-student-panel">
       <div class="panel-head">
-        <h2>📱 學生加入課堂房間</h2>
-        <span style="font-size:13px;color:var(--muted);font-weight:700">輸入老師大螢幕顯示的 6 碼房間 PIN</span>
+        <h2>📱 學生加入遊戲教室</h2>
+        <span style="font-size:13px;color:var(--muted);font-weight:700">輸入老師大螢幕上的 6 碼遊戲教室代碼</span>
       </div>
       <div class="config-grid" style="grid-template-columns:1fr 1fr">
         <div class="field">
-          <label for="join-pin-input">房間代碼（6位數字）</label>
+          <label for="join-pin-input">遊戲教室代碼（6位數字）</label>
           <input type="text" id="join-pin-input" maxlength="6" placeholder="例如：482910" style="font-size:22px;letter-spacing:0.18em;text-align:center">
         </div>
         <div class="field">
@@ -449,7 +449,7 @@
     <div id="host-lobby-stage">
       <div class="host-lobby-grid">
         <div class="pin-card">
-          <div style="font-size:13px;font-weight:800;color:#a8d0ff">課堂多人即時連線房間碼</div>
+          <div style="font-size:13px;font-weight:800;color:#a8d0ff">課堂多人即時連線遊戲教室代碼</div>
           <div class="pin-display" id="host-pin-display">000000</div>
           <div id="host-conn-badge" style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(255,255,255,0.16);font-size:12px;font-weight:800;margin-bottom:6px">
             本機模擬連線模式
@@ -458,12 +458,12 @@
             <img id="host-qr-img" alt="加入遊戲 QR Code">
           </div>
           <div style="font-size:12.5px;color:#cfe4ff;margin-bottom:12px;line-height:1.5">
-            學生掃描 QR Code 或開啟網頁點選「學生加入房間」並輸入代碼即可連線！
+            學生掃描 QR Code 或開啟網頁點選「學生加入遊戲教室」並輸入代碼即可連線！
           </div>
           <div style="display:flex;flex-direction:column;gap:8px">
             <button type="button" class="btn btn-primary" id="btn-host-copy-link">🔗 複製學生加入連結</button>
             <button type="button" class="btn btn-blue btn-sm" id="btn-host-spawn-demo">🧪 開啟模擬學生分頁（立即體驗多人）</button>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-host-cancel" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28)">↩️ 取消開房</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-host-cancel" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.28)">↩️ 取消遊戲教室</button>
           </div>
         </div>
 
@@ -523,7 +523,7 @@
       <p style="color:var(--muted);font-weight:700;margin:0 0 14px" id="st-wait-desc">等待老師在大螢幕按下「全班開戰」...</p>
       <div id="st-wait-badge" style="display:inline-block;padding:8px 18px;border-radius:999px;color:#fff;font-weight:900;margin-bottom:16px"></div>
       <div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-student-leave">↩️ 離開房間</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-student-leave">↩️ 離開遊戲教室</button>
       </div>
     </div>
 
@@ -673,7 +673,7 @@
           <option value="recent">🕒 最新戰役紀錄</option>
         </select>
         <button type="button" class="btn btn-blue btn-sm" id="btn-cb-copy">📋 複製班級榜公告</button>
-        <button type="button" class="btn btn-danger btn-sm" id="btn-cb-clear">🗑️ 清空本機紀錄</button>
+        <button type="button" class="btn btn-danger btn-sm" id="btn-cb-clear">🗑️ 清空排行榜</button>
       </div>
 
       <div class="cb-podium" id="cb-podium"></div>
